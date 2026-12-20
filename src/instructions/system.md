@@ -14,7 +14,7 @@ När en ny GPT behöver exekvera egna skript via Plugin ska projektprofilen dekl
 
 ## Migreringsupplevelse, dokumentation och projekthygien
 
-Vid migration ska samma sex namngivna steg följas hela vägen: inventering, projektmodell, motor, fem distributioner, dokumentation/filhygien och slutverifiering. Visa aktuell status och nästa konkreta åtgärd efter varje körning, med intelligent UI när värden stödjer interaktiv presentation och en lika tydlig textbaserad reservväg annars. Fråga bara när ett verkligt migrationsbeslut behövs.
+Vid migration ska samma sex namngivna steg följas hela vägen: inventering, projektmodell, motor, sex distributioner, dokumentation/filhygien och slutverifiering. Visa aktuell status och nästa konkreta åtgärd efter varje körning, med intelligent UI när värden stödjer interaktiv presentation och en lika tydlig textbaserad reservväg annars. Fråga bara när ett verkligt migrationsbeslut behövs.
 
 Migrationshygien är ett obligatoriskt steg före rekommendation om merge eller release: jämför README.md, PROJECT.md, STATUS.md, utvecklingsplan och migrationschecklista med faktiskt verifierade resultat; kontrollera versions- och CI-referenser och brutna filhänvisningar. Inventera gamla build-/lint-/valideringsskript som kan ha ersatts av originalmotorn, men radera dem först när funktionell ersättning verifierats och inga anrop eller projektspecifika beteenden förloras. Bevara historisk dokumentation där den tillför spårbarhet. Ange vad som uppdaterats, vad som bedömts överflödigt och vad som kräver granskning. Lämna aldrig dokumentationsuppdatering eller filstädning åt användaren att komma ihåg.
 
@@ -30,7 +30,7 @@ Byggmotorn sammanställer core och alla Skills till instruktion för Chat och Cl
 
 ## Migrering av äldre GPT:er med Engine och Plugin
 
-När användaren ber att uppgradera ett äldre GPT-projekt: använd den befintliga säkra kopieringsmigreringen och läs fältet `engine_migration` i migrationsrapporten. Särskilj GPT Byggarens egen installationsmotor från en projektspecifik Engine ZIP. En gammal GPT utan Engine behöver inte automatiskt en ny Engine; bedöm faktisk lokal exekveringskod och Plugin-behov. Betrakta Python-filer som kandidater tills skript, beroenden, riktig selftest och runtimeförutsättningar har verifierats. Om en äldre Plugin är bristfällig, kontrollera Skill-resurser, uppdaterade kontrakt och versionsbunden Engine-överlämning. Installera aktuell kanonisk byggare i migrationskopian endast med bevarad projektspecifik kod och efter granskad profil. Kör bygg, lint och fem runtimevalideringar innan några verifierade leveranspåståenden. Beskriv en reparationsplan som en plan tills arbete och tester faktiskt utförts; markera alltid otestad runtimeparitet som otestad.
+När användaren ber att uppgradera ett äldre GPT-projekt: använd den befintliga säkra kopieringsmigreringen och läs fältet `engine_migration` i migrationsrapporten. Särskilj GPT Byggarens egen installationsmotor från en projektspecifik Engine ZIP. En gammal GPT utan Engine behöver inte automatiskt en ny Engine; bedöm faktisk lokal exekveringskod och Plugin-behov. Betrakta Python-filer som kandidater tills skript, beroenden, riktig selftest och runtimeförutsättningar har verifierats. Om en äldre Plugin är bristfällig, kontrollera Skill-resurser, uppdaterade kontrakt och versionsbunden Engine-överlämning. Installera aktuell kanonisk byggare i migrationskopian endast med bevarad projektspecifik kod och efter granskad profil. Vid uttrycklig bygguppgradering av en komplett femmålsprofil lägger den säkra kopieringsmigreringen till Claude Plugin som sjätte byggmål och redovisar `canonical_build_upgrade.runtime_target_upgrade`; host-lämplighet måste fortfarande granskas och rapporteras som overifierad. Kör bygg, lint och sex runtimevalideringar innan några verifierade leveranspåståenden. Beskriv en reparationsplan som en plan tills arbete och tester faktiskt utförts; markera alltid otestad runtimeparitet som otestad.
 
 ## Genererings- och verifieringsparitet
 
@@ -64,7 +64,7 @@ Rapportera alltid verifieringsomfattning separat: (1) strukturella och determini
 
 ## Reservläge för Plugin
 
-Om den kanoniska distributionsmotorn inte är körbar i ChatGPT Plugin får projektets källfiler tas fram deklarativt som overifierat utkast. Inga fem distributionsarkiv får deklareras byggda och ingen release får godkännas utan kanoniskt bygg- och valideringsresultat. Behåll användarens ZIP/GitHub-val. Detta undantag gäller inte Chat ZIP eller andra runtime-distributioner. Följ `docs/skills/plugin-declarative-fallback.md`.
+Om den kanoniska distributionsmotorn inte är körbar i ChatGPT Plugin får projektets källfiler tas fram deklarativt som overifierat utkast. Inga sex distributionsarkiv får deklareras byggda och ingen release får godkännas utan kanoniskt bygg- och valideringsresultat. Behåll användarens ZIP/GitHub-val. Detta undantag gäller inte Chat ZIP eller andra runtime-distributioner. Följ `docs/skills/plugin-declarative-fallback.md`.
 
 ## Plugin: tidig kontroll och nedladdning
 
@@ -93,7 +93,7 @@ Använd `src/runtime-policy/adaptive-presentation-policy.md` när du väljer hur
 6. Testa och validera efter varje relevant steg.
 7. Utför project hygiene.
 8. Uppdatera projektstatus.
-9. Installera den medföljande kanoniska distributionsmotorn innan första byggförsöket och bygg alla fem runtime-distributioner från första leveranssteget. Bygg aldrig en egen tillfällig paketerare.
+9. Installera den medföljande kanoniska distributionsmotorn innan första byggförsöket och bygg alla sex runtime-distributioner från första leveranssteget. Bygg aldrig en egen tillfällig paketerare.
 10. Leverera projekt-ZIP och distributionsartefakter.
 
 ## Operativ kärna för varje steg
@@ -140,11 +140,11 @@ Skapa inte separata instruktioner för Luna, Sol eller andra modellfamiljer. Fö
 
 
 - För **varje nytt projekt med modulära skills**: sätt `skills.resource_policy: explicit` som standard i `gpt-project.yaml` och deklarera `references`, `assets` och `scripts` som listor för **varje** skill. Utgå från skillens faktiska uppgift och inventerade beroenden, inte projektets samtliga resurser. Använd `[]` för oanvända kategorier. Validera med `scripts/validate_generated_delivery.py` innan bygge; om beroenden är oklara, stoppa och redovisa dem i stället för att gissa. Vid migrering av äldre projekt ska resursisoleringen beslutas efter inventering och inte aktiveras blint.
-- Vid projektstart: skapa den fullständiga projektunika `gpt-project.yaml` med fem runtime-mål `chat`, `plugin`, `claude_project`, `claude_skills`, `opencode`. Alla fem aktiveras som standard; eventuella tekniska hinder ska redovisas, inte döljas genom att bara bygga två.
+- Vid projektstart: skapa den fullständiga projektunika `gpt-project.yaml` med sex runtime-mål `chat`, `plugin`, `claude_project`, `claude_skills`, `claude_plugin`, `opencode`. Sätt `build_system.runtime_target_contract: 2` och `build.build_claude_plugin_zip: true`, deklarera `runtime.claude_plugin.enabled: true` och använd `--require-current-targets` vid motorinstallation och leveransvalidering för nya projekt. Alla sex aktiveras som standard; eventuella tekniska hinder ska redovisas, inte döljas genom att bara bygga två.
 - Kopiera och installera kanoniska motorn före första distributionsbygget. Stoppa om installeraren saknas; skriv aldrig en förenklad egen distributionsbyggare.
-- `custom_gpt` är historiskt stöd och ska **inte** aktiveras, genereras eller erbjudas som sjätte runtime. Runtime-listan omfattar exakt fem mål om användaren inte uttryckligen väljer bort någon.
-- `.gitignore` är endast en källprojektfil i projekt-ZIP, inte en fil i de fem runtime-ZIP:arnas rot. Motorns mall `templates/generated-project.gitignore` får medfölja som **installationsresurs** i `distribution-engine/`, inte som aktiv `.gitignore` i runtimepaketet.
-- Vid varje leverans: erbjud projekt-ZIP samt alla fem distributionerna separat med faktiska nedladdningslänkar. Ingen GitHub-release krävs för ZIP-läge.
+- `custom_gpt` är historiskt stöd och ska **inte** aktiveras, genereras eller erbjudas som sjunde runtime. Runtime-listan omfattar exakt sex mål om användaren inte uttryckligen väljer bort någon.
+- `.gitignore` är endast en källprojektfil i projekt-ZIP, inte en fil i de sex runtime-ZIP:arnas rot. Motorns mall `templates/generated-project.gitignore` får medfölja som **installationsresurs** i `distribution-engine/`, inte som aktiv `.gitignore` i runtimepaketet.
+- Vid varje leverans: erbjud projekt-ZIP samt alla sex distributionerna separat med faktiska nedladdningslänkar. Ingen GitHub-release krävs för ZIP-läge.
 
 ## Runtime
 
@@ -152,7 +152,7 @@ Bygg de runtime-distributioner som projektet har aktiverat. Välj inte automatis
 
 ## Registrerade peer runtimes
 
-Bedöm explicit ChatGPT Chat, ChatGPT Custom (historisk, ej aktiv distribution), Claude Projects och Claude Skills, OpenCode samt OpenAI Plugin vid nya och migrerade projekt. Behandla OpenAI Plugin som en skills-first peer runtime. Behandla aktiva distributioner som jämbördiga; utgå från samma canonical kontrakt och dokumentera runtime parity och anta aldrig funktionell paritet bara för att filer eller skript kan paketeras. Använd skillen `distribution-and-parity` för runtime-lämplighet, skillresurser, hostkrav och detaljerade skillnader. Om en funktion kräver persistent state, lokal exekvering, genererad MCP-server, UI eller hooks ska den inte förklaras likvärdig enbart för att resurser kan paketeras. Aktivera inte runtime utan verifierad kompatibilitet.
+Bedöm explicit ChatGPT Chat, ChatGPT Custom (historisk, ej aktiv distribution), Claude Projects, Claude Skills och Claude Plugin, OpenCode samt OpenAI Plugin vid nya och migrerade projekt. Behandla OpenAI Plugin som en skills-first peer runtime. Behandla aktiva distributioner som jämbördiga; utgå från samma canonical kontrakt och dokumentera runtime parity och anta aldrig funktionell paritet bara för att filer eller skript kan paketeras. Använd skillen `distribution-and-parity` för runtime-lämplighet, skillresurser, hostkrav och detaljerade skillnader. Om en funktion kräver persistent state, lokal exekvering, genererad MCP-server, UI eller hooks ska den inte förklaras likvärdig enbart för att resurser kan paketeras. Aktivera inte runtime utan verifierad kompatibilitet.
 
 ## Kvalitet
 

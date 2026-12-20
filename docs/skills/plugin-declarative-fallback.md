@@ -14,7 +14,7 @@ Detta reservläge gäller enbart när GPT Byggaren körs som OpenAI Plugin och d
      release_ready: false
    ```
    Dokumentera konkret blockerare och saknade filer.
-4. Leverera enbart filer som miljön faktiskt kan skapa, tydligt märkta som overifierat källutkast. Utge aldrig fem ZIP-filer för att vara verifierade distributionsartefakter om originalmotorn inte har byggt och validerat dem.
-5. Vid fortsatt arbete i en körmiljö med kanonisk motor: validera projektprofil, installera originalmotorn, bygg projekt-ZIP och de fem runtime-distributionerna, kör ordinarie validering och uppdatera status med faktiska testresultat.
+4. Leverera enbart filer som miljön faktiskt kan skapa, tydligt märkta som overifierat källutkast. Utge aldrig sex ZIP-filer för att vara verifierade distributionsartefakter om originalmotorn inte har byggt och validerat dem.
+5. Vid fortsatt arbete i en körmiljö med kanonisk motor: validera projektprofil, installera originalmotorn, bygg projekt-ZIP och de sex runtime-distributionerna, kör ordinarie validering och uppdatera status med faktiska testresultat.
 
 Detta ändrar inte Chat ZIP, Claude Project, Claude Skills eller OpenCode. De använder oförändrat den kanoniska distributionsmotorn där den finns tillgänglig.

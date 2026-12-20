@@ -30,7 +30,7 @@
         },
         "candidates": {
           "type": "array",
-          "minItems": 5,
+          "minItems": 6,
           "items": {
             "type": "object",
             "required": [
@@ -80,7 +80,7 @@
                 "type": "object",
                 "properties": {
                   "runtime_id": {
-                    "const": "chatgpt_custom"
+                    "const": "claude_skills"
                   }
                 },
                 "required": [
@@ -94,6 +94,19 @@
                 "properties": {
                   "runtime_id": {
                     "const": "claude_project"
+                  }
+                },
+                "required": [
+                  "runtime_id"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "runtime_id": {
+                    "const": "claude_plugin"
                   }
                 },
                 "required": [

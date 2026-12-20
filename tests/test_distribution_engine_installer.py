@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.util
 import yaml
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -71,7 +72,7 @@ def test_installed_engine_builds_distinct_runtime_archives(tmp_path):
     (project / "gpt-project.yaml").write_text(
         yaml.safe_dump(config, allow_unicode=True), encoding="utf-8"
     )
-    module.install(ROOT, project)
+    module.install(ROOT, project, require_current=True)
     # ZIP-only projects do not need GitHub or a release workflow.
     status = {"delivery": {"mode": "zip"}, "phase": "implementation"}
     (project / "project-status.yaml").write_text(
@@ -123,7 +124,7 @@ def test_installed_engine_builds_distinct_runtime_archives(tmp_path):
         [sys.executable, str(ROOT / "scripts/validate_generated_delivery.py"),
          "--project-root", str(project),
          "--project-zip", str(project / "dist/generated-smoke-project-0.1.0.zip"),
-         "--dist-dir", str(project / "dist")],
+         "--dist-dir", str(project / "dist"), "--require-current-targets"],
         capture_output=True, text=True,
     )
     assert delivery.returncode == 0, delivery.stdout + "\\n" + delivery.stderr
@@ -140,6 +141,52 @@ def test_installed_engine_builds_distinct_runtime_archives(tmp_path):
             assert any("generated-smoke" in name for name in zf.namelist()) or archive.name.startswith("generated-smoke")
     assert config["project"]["id"] == "generated-smoke"
     assert not (project / "src/instructions/system.md").read_text(encoding="utf-8").startswith("GPT Byggaren")
+
+    # Downgrade only the configuration to the pre-CP2 contract, then exercise
+    # the actual safe-copy CLI with the original engine. Preserve domain source.
+    config["build_system"].pop("runtime_target_contract")
+    config["build_system"]["targets"].remove("claude_plugin")
+    config["build_system"]["runtime_targets"].pop("claude_plugin")
+    config["runtime"].pop("claude_plugin")
+    config["build"].pop("build_claude_plugin_zip")
+    config["runtime_parity"]["registered_runtimes"].remove("claude_plugin")
+    original = yaml.safe_dump(config, allow_unicode=True)
+    (project / "gpt-project.yaml").write_text(original)
+    migrated = tmp_path / "migrated"
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/migrate_legacy_copy.py"),
+         "--source", str(project), "--destination", str(migrated),
+         "--upgrade-build", "--version", "0.2.0"],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    import json
+    report = json.loads((migrated / "MIGRATION-REPORT.json").read_text())
+    upgrade = report["canonical_build_upgrade"]
+    assert upgrade["status"] == "built_pending_host_acceptance", upgrade
+    assert upgrade["runtime_target_upgrade"]["status"] == "upgraded"
+    assert upgrade["release_ready"] is False
+    assert (project / "gpt-project.yaml").read_text() == original
+    assert (migrated / config["instructions"]["canonical"]).read_text() == instruction_path.read_text()
+    assert len(list((migrated / "dist").glob("*.zip"))) == 7
+    with zipfile.ZipFile(migrated / "dist/generated-smoke-claude-plugin-0.2.0.zip") as archive:
+        manifest = json.loads(archive.read(".claude-plugin/plugin.json"))
+        assert manifest["name"] == "generated-smoke"
+        assert any(name.endswith("/SKILL.md") for name in archive.namelist())
+        assert not any(name.endswith("marketplace.json") for name in archive.namelist())
+    delivery = subprocess.run(
+        [sys.executable, str(migrated / "scripts/validate_generated_delivery.py"),
+         "--project-root", str(migrated), "--require-current-targets",
+         "--project-zip", str(migrated / "dist/generated-smoke-project-0.2.0.zip"),
+         "--dist-dir", str(migrated / "dist")],
+        capture_output=True, text=True,
+    )
+    assert delivery.returncode == 0, delivery.stdout + delivery.stderr
+    migrated_cfg = yaml.safe_load((migrated / "gpt-project.yaml").read_text())
+    assert migrated_cfg["build_system"]["runtime_target_contract"] == 2
+    from lib.project_model import upgrade_runtime_targets
+    assert upgrade_runtime_targets(migrated_cfg)["status"] == "already_declared"
+
 
 
 def test_existing_project_script_is_preserved(tmp_path):
@@ -223,6 +270,7 @@ def test_legacy_five_target_configuration_still_installs(tmp_path):
     project = tmp_path / "legacy"
     project.mkdir()
     cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text())
+    cfg["build_system"].pop("runtime_target_contract")
     cfg["runtime"].pop("claude_plugin")
     cfg["build_system"]["targets"].remove("claude_plugin")
     cfg["build_system"]["runtime_targets"].pop("claude_plugin")
@@ -230,3 +278,26 @@ def test_legacy_five_target_configuration_still_installs(tmp_path):
     (project / "gpt-project.yaml").write_text(original)
     assert module.install(ROOT, project)
     assert (project / "gpt-project.yaml").read_text() == original
+
+
+def test_new_project_gate_rejects_missing_claude_target(tmp_path):
+    cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text())
+    cfg["build_system"].pop("runtime_target_contract")
+    cfg["runtime"].pop("claude_plugin")
+    cfg["build_system"]["targets"].remove("claude_plugin")
+    cfg["build_system"]["runtime_targets"].pop("claude_plugin")
+    (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg))
+    with pytest.raises(ValueError, match="claude_plugin"):
+        module.install(ROOT, tmp_path, require_current=True)
+    cfg["build_system"]["runtime_target_contract"] = 2
+    (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg))
+    with pytest.raises(ValueError, match="claude_plugin"):
+        module.install(ROOT, tmp_path)
+
+
+def test_partial_runtime_migration_does_not_invent_profile():
+    from lib.project_model import upgrade_runtime_targets
+    cfg = {"build_system": {"runtime_targets": {"chat": {"builder": "chat"}}}}
+    original = yaml.safe_dump(cfg)
+    assert upgrade_runtime_targets(cfg)["status"] == "review_required"
+    assert yaml.safe_dump(cfg) == original

@@ -1060,4 +1060,4 @@ Målet är att både GPT Byggaren och nya eller migrerade GPT-projekt kan distri
 - CP-3: Utöka projektgenerering, motorinstallation, migrationsstöd, kanoniska policyer, scheman och leveransvalidering för sex runtime-mål.
 - CP-4: Verifiera den faktiska installationen och ett komplett nygenererat projekt i Claude; förbered release.
 
-CP-1 och CP-2 är genomförda. CP-3 och CP-4 återstår. Avsikten är personlig ZIP-distribution; marketplace ingår inte.
+CP-1, CP-2 och CP-3 är genomförda. CP-4 återstår. Avsikten är personlig ZIP-distribution; marketplace ingår inte.

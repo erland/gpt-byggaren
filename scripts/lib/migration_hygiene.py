@@ -83,7 +83,7 @@ def migration_steps(report: dict) -> list[dict]:
          "review_required" if report.get("apply", {}).get("result") == "blocked" else "completed"),
         ("engine", "Bedöm och installera kanonisk byggmotor",
          "completed" if build.get("status") == "built_pending_host_acceptance" else "pending_or_blocked"),
-        ("distributions", "Bygg och kontrollera fem distributioner",
+        ("distributions", "Bygg och kontrollera aktiverade distributioner",
          "completed" if build.get("status") == "built_pending_host_acceptance" else "pending_or_blocked"),
         ("hygiene", "Uppdatera dokumentation och granska äldre filer",
          "review_required" if hygiene.get("status") != "checked_no_known_findings" else "checked"),

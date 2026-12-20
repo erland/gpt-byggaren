@@ -14,11 +14,13 @@ def test_choice_is_persistent_and_zip_has_no_github_requirement():
     assert "ZIP är fullvärdigt" in system
 
 
-def test_all_five_runtimes_from_first_build_and_no_custom_gpt():
+def test_all_six_runtimes_from_first_build_and_no_custom_gpt():
     policy = (ROOT / "src/instructions/system.md").read_text(encoding="utf-8")
     operations = (ROOT / "docs/skills/project-workflow-operations.md").read_text(encoding="utf-8")
-    for runtime in ("chat", "plugin", "claude_project", "claude_skills", "opencode"):
+    for runtime in ("chat", "plugin", "claude_project", "claude_skills", "claude_plugin", "opencode"):
         assert runtime in policy
+    assert "runtime_target_contract: 2" in policy
+    assert "--require-current-targets" in operations
     assert "innan första" in operations
     assert "custom_gpt" in operations
     assert "enabled: false" in operations

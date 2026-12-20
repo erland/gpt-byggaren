@@ -64,8 +64,9 @@ I idéfasen ska runtimeval uttryckas som peer candidates med suitability, ration
 Vid nyprojekt ska analysen minst bedöma projektets registrerade peer runtimes:
 
 - ChatGPT Chat,
-- ChatGPT Custom,
 - Claude Projects,
+- Claude Skills,
+- Claude Plugin,
 - OpenCode,
 - OpenAI Plugin.
 
@@ -75,6 +76,8 @@ Bedömningen ska inte förvälja ChatGPT-distributionerna. Varje runtime ska få
 
 
 ## Plugin suitability
+
+Bedöm `claude_plugin` separat från `claude_skills` och `claude_project`: lokala scripts och arbetsyta i Claude Code måste verifieras i hosten; marketplace ingår inte. Historisk ChatGPT Custom är inte en aktiv kandidat.
 
 Bedöm `openai_plugin` som en peer candidate, inte som en automatisk ersättare för andra runtimes.
 

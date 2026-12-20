@@ -3,8 +3,12 @@
 Claude Plugin är en separat Skills-baserad distribution. GPT Byggarens egen
 konfiguration bygger `<project-id>-claude-plugin-<version>.zip` som ett
 likvärdigt runtime-mål. Äldre femmålsprojekt fortsätter fungera. Nya projekt
-som uttryckligen deklarerar samma target kan använda originalmotorn; standard-
-och migrationsflödet uppdateras i CP-3.
+deklarerar alla sex mål som standard med `build_system.runtime_target_contract: 2`.
+Kanonisk installerare och leveransvalidering stöder `--require-current-targets`
+för att avvisa en ny femmålsprofil även om kontraktsmarkören saknas.
+Äldre omarkerade femmålsprojekt kan fortsatt installera motorn; en explicit
+säker kopieringsmigrering med `--upgrade-build` uppgraderar en komplett
+femmålsprofil till sex mål. Ofullständiga eller avvikande profiler kräver granskning.
 
 ZIP-roten innehåller `.claude-plugin/plugin.json`, `skills/<id>/SKILL.md`
 med kanoniska resurser, `README.md`, `VERSION`, `MANIFEST.json` och

@@ -20,7 +20,7 @@ En enkel GPT med ett enda sammanhängande ansvar får ha en Skill. Två eller fl
 
 - Projektplanen innehåller en Skill-karta och ansvarsfördelning.
 - `gpt-project.yaml` deklarerar varje Skill med unik ID och dess resurser.
-- Samtliga fem runtime-distributioner är konfigurerade och bygger från samma canonical definitioner, med runtime-specifika begränsningar dokumenterade.
+- Samtliga sex runtime-distributioner är konfigurerade och bygger från samma canonical definitioner, med runtime-specifika begränsningar dokumenterade.
 - Skill-resurser valideras före release; avsaknad av resurser är ett byggfel.
 - Ingen distribution får skapa en egen, divergerande uppsättning förmågor.
 

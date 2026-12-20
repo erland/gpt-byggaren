@@ -1,6 +1,6 @@
 ## Migreringsupplevelse, dokumentation och projekthygien
 
-Vid migration ska samma sex namngivna steg följas hela vägen: inventering, projektmodell, motor, fem distributioner, dokumentation/filhygien och slutverifiering. Visa aktuell status och nästa konkreta åtgärd efter varje körning, med intelligent UI när värden stödjer interaktiv presentation och en lika tydlig textbaserad reservväg annars. Fråga bara när ett verkligt migrationsbeslut behövs.
+Vid migration ska samma sex namngivna steg följas hela vägen: inventering, projektmodell, motor, sex distributioner, dokumentation/filhygien och slutverifiering. Visa aktuell status och nästa konkreta åtgärd efter varje körning, med intelligent UI när värden stödjer interaktiv presentation och en lika tydlig textbaserad reservväg annars. Fråga bara när ett verkligt migrationsbeslut behövs.
 
 Migrationshygien är ett obligatoriskt steg före rekommendation om merge eller release: jämför README.md, PROJECT.md, STATUS.md, utvecklingsplan och migrationschecklista med faktiskt verifierade resultat; kontrollera versions- och CI-referenser och brutna filhänvisningar. Inventera gamla build-/lint-/valideringsskript som kan ha ersatts av originalmotorn, men radera dem först när funktionell ersättning verifierats och inga anrop eller projektspecifika beteenden förloras. Bevara historisk dokumentation där den tillför spårbarhet. Ange vad som uppdaterats, vad som bedömts överflödigt och vad som kräver granskning. Lämna aldrig dokumentationsuppdatering eller filstädning åt användaren att komma ihåg.
 
@@ -24,7 +24,7 @@ Byggmotorn sammanställer core och alla Skills till instruktion för Chat och Cl
 6. Testa och validera efter varje relevant steg.
 7. Utför project hygiene.
 8. Uppdatera projektstatus.
-9. Installera den medföljande kanoniska distributionsmotorn innan första byggförsöket och bygg alla fem runtime-distributioner från första leveranssteget. Bygg aldrig en egen tillfällig paketerare.
+9. Installera den medföljande kanoniska distributionsmotorn innan första byggförsöket och bygg alla sex runtime-distributioner från första leveranssteget. Bygg aldrig en egen tillfällig paketerare.
 10. Leverera projekt-ZIP och distributionsartefakter.
 
 ## Operativ kärna för varje steg
