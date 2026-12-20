@@ -22,6 +22,7 @@ REQUIRED = (
     "scripts/lib/project_model.py",
     "scripts/validate_distributions.py",
     "scripts/validate_portable_skills.py",
+    "scripts/validate_generated_delivery.py",
 )
 
 
@@ -117,7 +118,7 @@ def diagnose(source: Path) -> dict:
 
         install_cmd = [
             sys.executable, str(materialized / "scripts/install_distribution_engine.py"),
-            "--source", str(materialized), "--project-root", str(project),
+            "--source", str(materialized), "--project-root", str(project), "--require-current-targets",
         ]
         try:
             installed = subprocess.run(install_cmd, capture_output=True, text=True, timeout=90)
@@ -161,6 +162,16 @@ def diagnose(source: Path) -> dict:
                   (built.stderr or built.stdout)[-2400:] or
                   f"Expected archives {sorted(expected)}, got {[archive.name for archive in archives]}",
                   exit_code=built.returncode, archive_count=len(archives))
+            return report
+        guard = subprocess.run(
+            [sys.executable, str(project / "scripts/validate_generated_delivery.py"),
+             "--project-root", str(project), "--require-current-targets",
+             "--project-zip", str(project / "dist" / f"engine-selftest-project-{version}.zip"),
+             "--dist-dir", str(project / "dist")],
+            capture_output=True, text=True, timeout=90,
+        )
+        if guard.returncode:
+            stage("build", False, (guard.stderr or guard.stdout)[-2400:], exit_code=guard.returncode)
             return report
         stage("build", True, f"Canonical project and {len(selected) - 1} peer distributions built",
               archive_count=len(archives))

@@ -181,3 +181,17 @@ def test_generated_monolithic_project_preserves_legacy_resource_defaults(tmp_pat
     (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     errors = delivery.validate(tmp_path)
     assert not any("Generated modular project" in e or "Generated Skill" in e for e in errors)
+
+
+def test_current_delivery_rejects_legacy_targets(tmp_path):
+    import yaml
+    cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text())
+    cfg["build_system"].pop("runtime_target_contract")
+    cfg["runtime"].pop("claude_plugin")
+    cfg["build_system"]["targets"].remove("claude_plugin")
+    cfg["build_system"]["runtime_targets"].pop("claude_plugin")
+    (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg))
+    assert "Missing canonical runtime_targets mapping" in delivery.validate(tmp_path, require_current=True)
+    cfg["build_system"]["runtime_target_contract"] = 2
+    (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg))
+    assert "Missing canonical runtime_targets mapping" in delivery.validate(tmp_path)

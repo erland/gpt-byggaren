@@ -23,11 +23,12 @@ def test_analysis_recommendation_supports_peer_runtime_candidates():
                     "activate_by_default": True,
                 },
                 {
-                    "runtime_id": "chatgpt_custom",
+                    "runtime_id": "claude_skills",
                     "suitability": "equivalent",
-                    "rationale": "Custom GPT kan bära kärnflödet.",
+                    "rationale": "Claude Skills kan bära kärnflödet.",
                     "activate_by_default": True,
                 },
+                {"runtime_id": "claude_plugin", "suitability": "equivalent", "rationale": "Skills-first plugin", "activate_by_default": True},
                 {
                     "runtime_id": "claude_project",
                     "suitability": "equivalent",
@@ -61,9 +62,16 @@ def test_analysis_recommendation_supports_peer_runtime_candidates():
     }
 
     jsonschema.Draft202012Validator(schema).validate(recommendation)
+    import copy
+    for runtime_id in ("claude_skills", "claude_plugin"):
+        incomplete = copy.deepcopy(recommendation)
+        incomplete["runtime"]["candidates"] = [
+            c for c in incomplete["runtime"]["candidates"] if c["runtime_id"] != runtime_id
+        ]
+        assert not jsonschema.Draft202012Validator(schema).is_valid(incomplete)
     assert "primary" not in recommendation["runtime"]
     assert {c["runtime_id"] for c in recommendation["runtime"]["candidates"]} == {
-        "chatgpt_chat", "chatgpt_custom", "claude_project", "opencode", "openai_plugin"
+        "chatgpt_chat", "claude_skills", "claude_plugin", "claude_project", "opencode", "openai_plugin"
     }
 
 

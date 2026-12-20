@@ -51,22 +51,22 @@ Uppdatera aldrig auktoritativ status till klar före relevanta valideringar och 
 
 ## Nya projekt: modulär Skill-arkitektur
 
-Före första distribution ska projektets förmågor delas upp och dokumenteras enligt `docs/skills/skill-decomposition.md`. Säkerställ att samma Skill-karta styr samtliga fem runtime-distributioner. Skapa inte en monolitisk Skill för flera oberoende förmågor utan dokumenterad motivering.
+Före första distribution ska projektets förmågor delas upp och dokumenteras enligt `docs/skills/skill-decomposition.md`. Säkerställ att samma Skill-karta styr samtliga sex runtime-distributioner. Skapa inte en monolitisk Skill för flera oberoende förmågor utan dokumenterad motivering.
 
 ## Generering av körbart distributionssystem
 
-Skapa först en projektunik konfiguration enligt det **fullständiga** kontraktet i den medföljande distributionsmotorns `distribution-engine/gpt-project.yaml`-referens. `build_system.runtime_targets` ska vara en mapping med fem nycklar (`chat`, `plugin`, `claude_project`, `claude_skills`, `opencode`) och respektive `builder`, `runtime_key`, `runtime_id`, `artifact_type` och `filename_pattern`. En lista med plattformsnamn är **inte** giltig. Projektet behöver även en `runtime`-mapping med `chat_zip`, `plugin`, `claude`, `opencode` och `custom_gpt`, samt canonical `instructions`, `structure` och `skills` som faktiskt pekar på projektets egna resurser. Återanvänd inte GPT Byggarens projektspecifika Skills eller instruktioner som Manualguidens innehåll. Referensfilen är ett schemaexempel, **inte** en konfiguration som får kopieras oförändrad: skriv projektets egna `project`, `instructions`, `skills`, `tools` och sökvägar och kontrollera att alla deklarerade filer finns.
+Skapa först en projektunik konfiguration enligt det **fullständiga** kontraktet i den medföljande distributionsmotorns `distribution-engine/gpt-project.yaml`-referens. `build_system.runtime_targets` ska vara en mapping med sex nycklar (`chat`, `plugin`, `claude_project`, `claude_skills`, `claude_plugin`, `opencode`) och respektive `builder`, `runtime_key`, `runtime_id`, `artifact_type` och `filename_pattern`. Sätt `build_system.runtime_target_contract: 2`, `runtime.claude_plugin.enabled: true` och `build.build_claude_plugin_zip: true`. En lista med plattformsnamn är **inte** giltig. Projektet behöver även en `runtime`-mapping med `chat_zip`, `plugin`, `claude`, `claude_plugin`, `opencode` och `custom_gpt`, samt canonical `instructions`, `structure` och `skills` som faktiskt pekar på projektets egna resurser. Återanvänd inte GPT Byggarens projektspecifika Skills eller instruktioner som Manualguidens innehåll. Referensfilen är ett schemaexempel, **inte** en konfiguration som får kopieras oförändrad: skriv projektets egna `project`, `instructions`, `skills`, `tools` och sökvägar och kontrollera att alla deklarerade filer finns.
 
-Kör den medföljande `scripts/install_distribution_engine.py --source <medföljande distribution-engine> --project-root <projektkatalog>` först efter att projektkonfigurationen är fullständig. Avbryt och redovisa konkreta kontraktsfel om den saknas. Skapa aldrig fem likadana ersättningsarkiv.
+Kör den medföljande `scripts/install_distribution_engine.py --source <medföljande distribution-engine> --project-root <projektkatalog> --require-current-targets` först efter att projektkonfigurationen är fullständig. Avbryt och redovisa konkreta kontraktsfel om den saknas. Skapa aldrig sex likadana ersättningsarkiv.
 
 ## Offline-distributionsmotor i steg 6
 
-GPT Byggarens ChatGPT Chat- och Plugin-arkiv innehåller `distribution-engine/` med distributionsbyggaren, installeraren, skript och mallar. Vid skapande av ett nytt GPT-projekt ska dessa redan medföljande filer användas; extern hämtning från GitHub får inte vara ett obligatoriskt steg.
+GPT Byggarens ChatGPT Chat-, OpenAI Plugin- och Claude Plugin-arkiv innehåller `distribution-engine/` med distributionsbyggaren, installeraren, skript och mallar. Vid skapande av ett nytt GPT-projekt ska dessa redan medföljande filer användas; extern hämtning från GitHub får inte vara ett obligatoriskt steg.
 
 1. Skapa projektets kanoniska konfiguration och resurser.
-2. Kopiera `distribution-engine/` från GPT Byggarens egen runtime-distribution till projektets arbetsyta, eller kör dess `scripts/install_distribution_engine.py` med `--source` satt till den medföljande motorns rot och `--project-root` satt till projektet.
+2. Kopiera `distribution-engine/` från GPT Byggarens egen runtime-distribution (i Claude Plugin finns den i distribution-and-parity Skillens resurser) till projektets arbetsyta, eller kör dess `scripts/install_distribution_engine.py` med `--source` satt till den medföljande motorns rot och `--project-root` satt till projektet.
 3. Kontrollera deklarerade skript, mallar och projektunika resurser utan att ersätta egna projektskript.
-4. Kör `scripts/build_distributions.py` och verifiera fem plattformsspecifika arkiv. Skapa CI och releaseworkflow först med verifierade byggsteg.
+4. Kör `scripts/build_distributions.py` och verifiera sex plattformsspecifika arkiv. Skapa CI och releaseworkflow först med verifierade byggsteg.
 5. Om runtime saknar filåtkomst eller exekvering, leverera motorn i projekt-ZIP och låt GitHub Actions köra den. Markera inte byggda distributioner som verifierade innan bygg och validering lyckats.
 
 Ingen nedladdning från GitHub ska krävas för själva distributionsmotorn.
@@ -76,7 +76,7 @@ Ingen nedladdning från GitHub ska krävas för själva distributionsmotorn.
 
 Vid första behovet av att spara eller publicera projektet: erbjud **ZIP** eller **GitHub** som två likvärdiga arbetsformer, helst som två valbara alternativ och alltid som text. Fråga **en gång**, dokumentera `delivery.mode: zip` eller `delivery.mode: github` i `project-status.yaml` (eller motsvarande auktoritativa projektstatus) och respektera det vid återupptagning.
 
-- **ZIP**: bygg och lämna ut projekt-ZIP och fem runtime-ZIP direkt; lägg inte in GitHub-remote, GitHub Actions eller releaseworkflow som krav. Föreslå inte GitHub igen efter valet. Byte sker endast på användarens initiativ.
+- **ZIP**: bygg och lämna ut projekt-ZIP och sex runtime-ZIP direkt; lägg inte in GitHub-remote, GitHub Actions eller releaseworkflow som krav. Föreslå inte GitHub igen efter valet. Byte sker endast på användarens initiativ.
 - **GitHub**: lägg till GitHub Actions/releaseworkflow och publicera källprojektet enligt användarens önskemål. Skapa fortfarande samma sex artefakter.
 - Avvakta GitHub-förslag tills användaren nått detta val; GitHub är inte ett naturligt obligatoriskt första steg i en ny GPT.
 - Om val redan är registrerat får du inte återställa det när projektets status uppdateras.
@@ -91,14 +91,14 @@ GitHub Actions-filer får finnas även när `delivery.mode: zip` används. ZIP-v
 
 Innan projektet får markeras klart:
 
-1. Skapa `gpt-project.yaml` i projektroten med projektets egen identitet, canonical instruktion, Skill-kontrakt, runtime-konfiguration och fem runtime_targets. Installera den medföljande kanoniska distributionsmotorn **innan den första runtime-distributionen byggs** och använd den konsekvent under hela utvecklingen. Avbryt hellre än att bygga Chat/Plugin med en tillfällig egen byggare. Kör därefter den kanoniska distributionsbyggaren för **alla fem** runtime-mål från första leveranstillfället. Skapa **inte** en projektspecifik ersättning för `scripts/build_distributions.py`.
+1. Skapa `gpt-project.yaml` i projektroten med projektets egen identitet, canonical instruktion, Skill-kontrakt, runtime-konfiguration och sex runtime_targets. Installera den medföljande kanoniska distributionsmotorn **innan den första runtime-distributionen byggs** och använd den konsekvent under hela utvecklingen. Avbryt hellre än att bygga Chat/Plugin med en tillfällig egen byggare. Kör därefter den kanoniska distributionsbyggaren för **alla sex** runtime-mål från första leveranstillfället. Skapa **inte** en projektspecifik ersättning för `scripts/build_distributions.py`.
 2. Aktivera inte `custom_gpt` som runtime-mål. Eventuella äldre `custom_gpt`-konfigurationsblock måste ha `enabled: false` och får inte finnas i aktiva `build_system.targets`.
 3. Skapa `.gitignore` från `distribution-engine/templates/generated-project.gitignore` innan första Git-commit. Genererade `dist/`, `build/`, release-artefakter, cache och lokala filer får inte checkas in.
 4. Projekt-ZIP ska innehålla källfiler och konfiguration men aldrig `.git/`, `dist/`, `build/`, cache eller andra genererade artefakter. Filtrera explicit vid ZIP-skapande: `.gitignore` skyddar inte ZIP-paketering.
 5. Kontrollera att **runtime-ZIP:arnas rot saknar `.gitignore`**. Motorns inbyggda `templates/generated-project.gitignore` är en avsiktlig installationsmall och får ligga i `distribution-engine/` för Chat.
-6. Bygg, validera och länka **sex** separata nedladdningar: projekt-ZIP samt ChatGPT Chat, OpenAI Plugin, Claude Projects, Claude Skills och OpenCode. Visa en separat klickbar länk per faktisk artefakt. Om en fil inte skapats får den inte presenteras som nedladdningsbar.
+6. Bygg, validera och länka **sju** separata nedladdningar: projekt-ZIP samt ChatGPT Chat, OpenAI Plugin, Claude Projects, Claude Skills, Claude Plugin och OpenCode. Visa en separat klickbar länk per faktisk artefakt. Om en fil inte skapats får den inte presenteras som nedladdningsbar.
 5. Vid varje leverans, sammanfatta verifieringsstatus per distribution. Byggd ZIP är inte samma sak som hostverifierad runtime. Inkludera SHA256/manifest när det finns.
 6. Avsluta varje färdigt arbetssteg med en konkret uppföljningsåtgärd formulerad som ett direkt användarval, exempelvis **Gör nästa steg: ta fram målarkitektur och projektprofil**. Använd interaktiva nästa-steg-knappar eller klickbara förslag när gränssnittet faktiskt stödjer dem, men återge alltid samma handlingsbara alternativ i text. Nästa steg ska utgå från faktisk projektstatus och ska kunna utföras direkt när användaren skriver ”Gör nästa steg”. Hitta inte på knappar, länkar eller verifierad UI-funktionalitet.
-7. Kör `scripts/validate_generated_delivery.py --project-root <projektkatalog> --version <version>` när skriptet finns tillgängligt. Åtgärda samtliga fel innan leverans. Saknas exekvering, redovisa kontrollen som ej utförd, inte godkänd.
+7. Kör `scripts/validate_generated_delivery.py --project-root <projektkatalog> --require-current-targets --project-zip <projekt-ZIP> --dist-dir <dist-katalog> --version <version>` när skriptet finns tillgängligt. Åtgärda samtliga fel innan leverans. Saknas exekvering, redovisa kontrollen som ej utförd, inte godkänd.
 
 Dessa regler gäller även när användaren ber att publicera på GitHub. `dist/` är ett tillfälligt byggresultat och hör inte till källrepon.

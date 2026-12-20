@@ -5,9 +5,9 @@ När ett granskat canonical GPT-projekt ska byggas, testas eller levereras för 
 
 ## Obligatoriskt för nygenererade projekt
 
-Generera **inte** ett förenklat projektspecifikt `build_distributions.py` som lägger samma `INSTRUCTIONS.md` och `SKILL.md` i fem ZIP-filer. Nya projekt måste använda GPT Byggarens kanoniska distributionsbyggare och dess deklarativa `build_system.runtime_targets`, med projektspecifika data och Skills som indata. Kopiera eller versionera den befintliga bygg- och valideringsimplementationen tillsammans med dess nödvändiga kontrakt och mallar; kontrollera att alla beroenden finns i det genererade projektet. Om ett fullständigt körbart byggsystem inte kan levereras ska projektet markeras som ofullständigt, inte förses med fem missvisande ZIP-filer.
+Generera **inte** ett förenklat projektspecifikt `build_distributions.py` som lägger samma `INSTRUCTIONS.md` och `SKILL.md` i sex ZIP-filer. Nya projekt måste använda GPT Byggarens kanoniska distributionsbyggare och dess deklarativa `build_system.runtime_targets`, med projektspecifika data och Skills som indata. Kopiera eller versionera den befintliga bygg- och valideringsimplementationen tillsammans med dess nödvändiga kontrakt och mallar; kontrollera att alla beroenden finns i det genererade projektet. Om ett fullständigt körbart byggsystem inte kan levereras ska projektet markeras som ofullständigt, inte förses med sex missvisande ZIP-filer.
 
-Varje runtime har ett eget installationskontrakt: Chat ZIP med assistant-instruktioner och portabla moduler, OpenAI Plugin med pluginmanifest och Skills, Claude Projects med projektinstruktioner och kunskap, Claude Skills med Skills och resurser, OpenCode med `AGENTS.md`, `.opencode/skills` och relevanta verktyg. Bygg och validera var och en med befintliga runtime-specifika funktioner. En identisk fillista i alla fem runtime-ZIP-filerna är ett regressionsfel.
+Varje runtime har ett eget installationskontrakt: Chat ZIP med assistant-instruktioner och portabla moduler, OpenAI Plugin med pluginmanifest och Skills, Claude Projects med projektinstruktioner och kunskap, Claude Skills med Skills och resurser, Claude Plugin med `.claude-plugin/plugin.json` och Skills, OpenCode med `AGENTS.md`, `.opencode/skills` och relevanta verktyg. Bygg och validera var och en med befintliga runtime-specifika funktioner. En identisk fillista i alla sex runtime-ZIP-filerna är ett regressionsfel.
 
 ## Plugin-reservläge
 
@@ -44,10 +44,13 @@ Om runtime eller hostkodkörning saknas: beskriv vad som verifierats offline och
 Vid analys av ett nytt eller migrerat projekt ska minst följande runtime-kandidater bedömas explicit:
 
 - ChatGPT Chat,
-- ChatGPT Custom,
 - Claude Projects,
+- Claude Skills,
+- Claude Plugin,
 - OpenCode,
 - OpenAI Plugin.
+
+Claude Plugin är separat från Claude Projects och Claude Skills. Personlig ZIP-distribution utan marketplace; verifiera scripts och workspace i den faktiska Claude-hosten.
 
 Saknad bedömning av en registrerad runtime är ett ofullständigt analysresultat.
 

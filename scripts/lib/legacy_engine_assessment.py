@@ -132,7 +132,7 @@ def inspect_engine_migration(root: Path, cfg: dict | None) -> dict[str, Any]:
         actions.append("Correct engine resources/selftest paths; do not ship an unverified Engine ZIP.")
     if plugin_present:
         actions.append("Rebuild Plugin using the current canonical distribution builder; inspect Skills and resources.")
-        actions.append("Validate all five distributions and test the Plugin in its actual host.")
+        actions.append("Validate all enabled distributions and test the Plugin in its actual host.")
     actions.append("Install/verify the current canonical builder only after reviewing the copied project schema and preserving project-specific files.")
     return {
         "engine_required": True if explicit else ("needs_review" if candidates or existing_package["detected"] else False),

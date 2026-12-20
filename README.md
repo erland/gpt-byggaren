@@ -35,7 +35,7 @@ Aktiva distributionsmål är:
 - **OpenCode** – agentisk workspace-runtime med `AGENTS.md`, Skills och explicita custom tools.
 - **OpenAI Plugin** – skills-first runtime med `plugin.json`, `SKILL.md`, references, assets och runtime-relevanta scripts.
 
-Vilka av dessa som aktiveras bestäms av användningsfallet. Ingen runtime är automatiskt primär. Äldre Custom GPT-projekt kan användas som migrationsunderlag men byggs inte längre som aktiva distributioner.
+Nya GPT-projekt bygger normalt samtliga sex runtime-mål från första leveransen; eventuella funktionella begränsningar redovisas per runtime. Äldre femmålsprojekt kan uppgraderas med säker kopieringsmigrering. Ingen runtime är automatiskt primär. Äldre Custom GPT-projekt kan användas som migrationsunderlag men byggs inte längre som aktiva distributioner.
 
 Utöver runtime-distributionerna finns **projekt-ZIP:en**, som innehåller hela utvecklingsprojektet och används för fortsatt utveckling, Git och återupptagning.
 

@@ -451,6 +451,11 @@ def _verify_migration_archives(project: Path, version: str) -> dict:
     missing = sorted(name for name in expected if not (dist / name).is_file())
     if missing:
         return {"status": "blocked", "missing_artifacts": missing}
+    if (cfg.get("runtime") or {}).get("claude_plugin", {}).get("enabled"):
+        from validate_distributions import validate_claude_plugin
+        errors = validate_claude_plugin(project, cfg)
+        if errors:
+            return {"status": "blocked", "claude_plugin_errors": errors}
     plugin_cfg = (cfg.get("runtime") or {}).get("plugin") or {}
     if not plugin_cfg.get("enabled"):
         return {"status": "verified_build_only", "plugin": "disabled"}
@@ -483,6 +488,10 @@ def upgrade_canonical_build(project: Path, version: str) -> dict:
             return {"status": "blocked", "stage": "plugin_mapping_review",
                     "reason": "Review legacy Plugin semantics before enabling modern Plugin",
                     "release_ready": False}
+    from lib.project_model import upgrade_runtime_targets
+    runtime_upgrade = upgrade_runtime_targets(cfg) if isinstance(cfg, dict) else {"status": "review_required"}
+    if runtime_upgrade["status"] == "upgraded":
+        (project / "gpt-project.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
     source_engine = Path(__file__).resolve().parents[1]
     installer = source_engine / "scripts/install_distribution_engine.py"
     install = subprocess.run(
@@ -490,13 +499,16 @@ def upgrade_canonical_build(project: Path, version: str) -> dict:
          "--project-root", str(project)], capture_output=True, text=True,
     )
     if install.returncode:
-        return {"status": "blocked", "stage": "canonical_engine_install",
+        return {"status": "blocked", "stage": "canonical_engine_install", "runtime_target_upgrade": runtime_upgrade,
                 "detail": (install.stderr or install.stdout).strip()[-2000:],
                 "runtime_parity_status": "unverified", "release_ready": False}
+    if runtime_upgrade["status"] == "review_required":
+        return {"status": "blocked", "stage": "runtime_target_upgrade",
+                "runtime_target_upgrade": runtime_upgrade, "release_ready": False}
     engine_recovery = _recover_declared_engine(project)
     repair = _plugin_repair_preflight(project)
     if repair["status"] == "blocked":
-        return {"status": "blocked", "stage": "plugin_repair",
+        return {"status": "blocked", "stage": "plugin_repair", "runtime_target_upgrade": runtime_upgrade,
                 "plugin_repair": repair, "engine_recovery": engine_recovery, "release_ready": False}
     build = subprocess.run(
         [sys.executable, str(project / "scripts/build_distributions.py"),
@@ -504,17 +516,17 @@ def upgrade_canonical_build(project: Path, version: str) -> dict:
         capture_output=True, text=True,
     )
     if build.returncode:
-        return {"status": "blocked", "stage": "canonical_distribution_build",
+        return {"status": "blocked", "stage": "canonical_distribution_build", "runtime_target_upgrade": runtime_upgrade,
                 "detail": (build.stderr or build.stdout).strip()[-2000:],
                 "plugin_repair": repair, "engine_recovery": engine_recovery,
                 "runtime_parity_status": "unverified", "release_ready": False}
     archives = sorted(p.name for p in (project / "dist").glob("*.zip"))
     verified = _verify_migration_archives(project, version)
     if verified["status"] == "blocked":
-        return {"status": "blocked", "stage": "artifact_verification",
+        return {"status": "blocked", "stage": "artifact_verification", "runtime_target_upgrade": runtime_upgrade,
                 "artifacts": verified, "plugin_repair": repair, "engine_recovery": engine_recovery,
                 "runtime_parity_status": "unverified", "release_ready": False}
-    return {"status": "built_pending_host_acceptance", "stage": "canonical_distribution_build",
+    return {"status": "built_pending_host_acceptance", "stage": "canonical_distribution_build", "runtime_target_upgrade": runtime_upgrade,
             "archives": archives, "artifacts": verified, "plugin_repair": repair,
             "engine_recovery": engine_recovery,
             "runtime_parity_status": "structural_build_only", "release_ready": False}

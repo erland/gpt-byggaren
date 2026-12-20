@@ -57,6 +57,9 @@ Projektet har nu ett standardiserat evalpaket för bootstrap, multi-turn retenti
 - Lokalt: 322 pytest-tester godkända. Även deterministiskt generiskt plugin,
   direkt scriptexekvering, separat projektspecifik Engine ZIP och äldre
   femmålsprojekt verifierade.
-- CP-3 återstår: nya projekt ska välja sex mål som standard i de kanoniska
-  instruktionerna; migration och övriga projektgenereringskontrakt uppdateras.
-  Praktisk installation i Claude och Claude Code återstår till CP-4.
+- CP-3 genomfört: sex standardmål, strikt nyprojektvalidering och opt-in
+  kopieringsmigrering av kompletta femmålsprofiler. De nya analyskontrakten
+  kräver Claude Skills och Claude Plugin som separata kandidater.
+- 325 pytest-tester godkända lokalt; nytt generiskt projekt och migreringskopia
+  byggda med sju ZIP-arkiv vardera. Praktisk installation i Claude och
+  Claude Code återstår till CP-4.

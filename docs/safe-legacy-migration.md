@@ -59,9 +59,9 @@ instruktion om nedladdning/bifogning etableras. Ingen selftest får fabriceras,
 och gamla Plugin-resurser får inte antas fungera utan värdmiljötest.
 
 Den säkra kopieringsmigreringen installerar **inte** automatiskt en ny motor
-över äldre projektspecifika filer och intygar inte att fem runtime-versioner
+över äldre projektspecifika filer och intygar inte att sex runtime-versioner
 är byggbara. Det ska göras först efter schema-/resurskontroll och följas av
-kanonisk lint, fem distributionsbyggen, Engine-integritetskontroll (om aktiv),
+kanonisk lint, sex distributionsbyggen, Engine-integritetskontroll (om aktiv),
 och värdmiljöspecifik Plugin-acceptans. Alla dessa statusar förblir
 `unverified`/icke releaseklara tills kontrollen verkligen utförts.
 
@@ -135,3 +135,19 @@ merge-/releasebeslut kräver reviderad dokumentation och verifierad CI.
 En specifik versionslåst GPT Byggaren-release som byggberoende i ett
 migrerat projekts GitHub Actions är ett godtagbart upplägg. Ange både
 projektversion och motorversion så att leveransen kan reproduceras.
+
+
+### Uppgradera en komplett femmålsprofil till Claude Plugin
+
+Vid en uttrycklig bygguppgradering med den aktuella GPT Byggarens motor:
+
+```bash
+python scripts/migrate_legacy_copy.py --source <original> --destination <ny-kopia> --upgrade-build --version 0.1.0
+```
+
+En komplett canonical femmålsprofil utökas med Claude Plugin, byggflagga,
+runtime-id och leveransmetadata i kopian; befintliga Skills och domänfiler
+bevaras. En avvikande profil kräver manuell granskning. Läs
+`canonical_build_upgrade.runtime_target_upgrade` i migrationsrapporten.
+Strukturellt verifierade ZIP-filer innebär inte funktionell host-acceptans.
+Originalet ändras inte. Marketplace genereras inte.

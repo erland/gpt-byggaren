@@ -23,6 +23,7 @@ REQUIRED = (
     "scripts/lib/project_model.py",
     "scripts/validate_distributions.py",
     "scripts/validate_portable_skills.py",
+    "scripts/validate_generated_delivery.py",
     "scripts/selftest_distribution_engine.py",
 )
 EXCLUDED_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache"}

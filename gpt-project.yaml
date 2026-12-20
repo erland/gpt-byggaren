@@ -250,6 +250,8 @@ skills:
     - docs/next-step-recommendation.md
     - docs/skills/project-workflow-operations.md
     - docs/skills/skill-decomposition.md
+    - src/runtime-policy/analysis-policy.md
+    - schemas/analysis-recommendation.schema.json
   - id: legacy-project-analysis
     name: legacy-project-analysis
     description: Inventera, tolka och rekonstruera äldre GPT-projekt evidensbaserat utan att aktivera runtime.
@@ -258,6 +260,7 @@ skills:
     references:
     - docs/skills/legacy-project-analysis.md
     - docs/generic-legacy-interpretation.md
+    - docs/safe-legacy-migration.md
   - id: distribution-and-parity
     name: distribution-and-parity
     description: Bygg och verifiera GPT-distributioner med spårbarhet, skriptkrav och runtimeparitet.
@@ -265,6 +268,7 @@ skills:
     references:
     - docs/skills/distribution-and-parity.md
     - docs/portable-skills-contract.md
+    - docs/claude-plugin-runtime.md
 capabilities:
   contract_version: 1
   schema: schemas/capability-contract.schema.json
@@ -756,6 +760,7 @@ runtime_parity:
     not_viable: do_not_publish
   generate_separate_report_artifact: true
 build_system:
+  runtime_target_contract: 2
   model: docs/build-system.md
   build_script: scripts/build_distributions.py
   validation_script: scripts/validate_distributions.py

@@ -24,10 +24,11 @@ ENGINE_FILES = (
     "scripts/lib/project_resource_audit.py",
     "scripts/validate_distributions.py",
     "scripts/validate_portable_skills.py",
+    "scripts/validate_generated_delivery.py",
 )
 
 
-def install(source: Path, project: Path) -> list[str]:
+def install(source: Path, project: Path, *, require_current: bool = False) -> list[str]:
     if source.resolve() == project.resolve():
         raise ValueError("Source and destination must be different")
     if not (project / "gpt-project.yaml").is_file():
@@ -48,7 +49,7 @@ def install(source: Path, project: Path) -> list[str]:
             "build_system.runtime_targets must be a mapping, not a list; "
             "generate complete target objects from the canonical project contract"
         )
-    definitions = required_runtime_targets(cfg)
+    definitions = required_runtime_targets(cfg, require_current=require_current)
     required_builders = {target: definition["builder"] for target, definition in definitions.items()}
     missing = set(required_builders) - set(targets)
     if missing:
@@ -60,6 +61,9 @@ def install(source: Path, project: Path) -> list[str]:
             raise ValueError(f"runtime_targets.{target} must be a mapping")
         if item.get("builder") != expected:
             raise ValueError(f"Incorrect builder for {target}: expected {expected}")
+        if require_current or build_system.get("runtime_target_contract") == 2:
+            if any(item.get(field) != value for field, value in definitions[target].items()):
+                raise ValueError(f"Incorrect canonical target definition: {target}")
         missing_fields = [field for field in required_fields if not item.get(field)]
         if missing_fields:
             raise ValueError(f"runtime_targets.{target} missing: {', '.join(missing_fields)}")
@@ -75,6 +79,9 @@ def install(source: Path, project: Path) -> list[str]:
             raise ValueError(f"Missing runtime.{key} configuration mapping")
     if runtime.get("custom_gpt", {}).get("enabled") is not False:
         raise ValueError("Custom GPT is retired and must be disabled")
+    if require_current or build_system.get("runtime_target_contract") == 2:
+        if runtime["claude_plugin"].get("enabled") is not True or cfg.get("build", {}).get("build_claude_plugin_zip") is not True:
+            raise ValueError("Current project requires enabled Claude Plugin and build_claude_plugin_zip")
     # A generated project must not inherit Builder-only profile paths unless
     # its own reference profile definitions are present.
     profiles = cfg.get("reference_profiles")
@@ -144,8 +151,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--project-root", type=Path, required=True)
+    parser.add_argument("--require-current-targets", action="store_true")
     args = parser.parse_args()
-    for name in install(args.source, args.project_root):
+    for name in install(args.source, args.project_root, require_current=args.require_current_targets):
         print("Installed", name)
 
 
