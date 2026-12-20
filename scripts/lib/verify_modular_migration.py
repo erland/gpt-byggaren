@@ -19,10 +19,10 @@ def inspect(root: Path, cfg: dict, version: str | None = None) -> dict:
                 "release_ready": False}
     dist = root / "dist"
     project_id = cfg["project"]["id"]
-    from .project_model import canonical_runtime_targets
+    from .project_model import required_runtime_targets
     targets = {
         target: definition["filename_pattern"].replace("<project-id>", project_id).replace("<version>", version)
-        for target, definition in canonical_runtime_targets().items()
+        for target, definition in required_runtime_targets(cfg).items()
     }
     expected = projected_instruction(root, cfg, definitions).strip()
     checks = {}

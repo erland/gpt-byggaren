@@ -12,6 +12,7 @@ CANONICAL_RUNTIME_TARGETS = {
     "plugin": {"builder": "plugin", "runtime_key": "plugin", "runtime_id": "openai_plugin"},
     "claude_project": {"builder": "claude", "runtime_key": "claude", "runtime_id": "claude_project"},
     "claude_skills": {"builder": "claude_skills", "runtime_key": "claude", "runtime_id": "claude_skills"},
+    "claude_plugin": {"builder": "claude_plugin", "runtime_key": "claude_plugin", "runtime_id": "claude_plugin"},
     "opencode": {"builder": "opencode", "runtime_key": "opencode", "runtime_id": "opencode"},
 }
 
@@ -26,6 +27,15 @@ def canonical_runtime_targets() -> dict[str, dict[str, str]]:
         }
         for target, definition in CANONICAL_RUNTIME_TARGETS.items()
     }
+
+
+def required_runtime_targets(cfg: dict) -> dict[str, dict[str, str]]:
+    """CP-2 supports both legacy five-target and opted-in six-target projects."""
+    targets = canonical_runtime_targets()
+    if ("claude_plugin" not in (cfg.get("build_system", {}).get("runtime_targets") or {})
+            and "claude_plugin" not in (cfg.get("runtime") or {})):
+        targets.pop("claude_plugin")
+    return targets
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -152,6 +162,7 @@ LEGACY_ARTIFACT_MAP = {
     "claude_zip": "runtime_package",
     "opencode_zip": "runtime_package",
     "plugin_zip": "runtime_package",
+    "claude_plugin_zip": "runtime_package",
     "validation_report": "validation_report",
     "parity_report": "parity_report",
     "checksums": "checksums",

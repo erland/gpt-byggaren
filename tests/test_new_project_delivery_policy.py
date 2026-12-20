@@ -30,11 +30,11 @@ def test_gitignore_is_project_only_not_runtime_root():
     assert "distribution-engine/" in operations
 
 
-def test_builder_config_defaults_to_five_peer_targets():
+def test_builder_config_defaults_to_six_peer_targets():
     import yaml
     cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text(encoding="utf-8"))
     selected = set(cfg["build_system"]["targets"])
-    assert selected == {"project", "chat", "plugin", "claude_project", "claude_skills", "opencode"}
+    assert selected == {"project", "chat", "plugin", "claude_project", "claude_skills", "claude_plugin", "opencode"}
     assert cfg["runtime"]["custom_gpt"]["enabled"] is False
 
 

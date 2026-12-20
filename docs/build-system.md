@@ -138,8 +138,10 @@ Delivery manifest härleder också runtime artifact-typ från samma register, s�
 
 ## Gemensam Skill-paketering
 
-`prepare_skill_packages()` ansvarar för att läsa kanoniska Skill-definitioner, validera Skill-beroenden, kopiera resurser inklusive scriptberoenden och kompilera runtime-anpassad Skill-text. OpenAI Plugin, Claude Skills och OpenCode använder den gemensamma funktionen; respektive adapter äger manifest, layout och värdspecifika tillägg. Textbaserade runtime-mål behåller sin egen projektion.
+`prepare_skill_packages()` ansvarar för att läsa kanoniska Skill-definitioner, validera Skill-beroenden, kopiera resurser inklusive scriptberoenden och kompilera runtime-anpassad Skill-text. OpenAI Plugin, Claude Skills, Claude Plugin och OpenCode använder den gemensamma funktionen; respektive adapter äger manifest, layout och värdspecifika tillägg. Textbaserade runtime-mål behåller sin egen projektion.
 
 GPT Byggarens egna extra scriptberoenden styrs av kanoniskt projekt-ID, inte katalogens namn. Ett genererat projekt får fortfarande endast de delade scriptberoenden som krävs.
 
 `scripts/lib/project_model.py:canonical_runtime_targets()` är den gemensamma definitionen av vilka likvärdiga mål generatorn för närvarande kräver. Installeraren, leveransvalideringen och den modulära migrationskontrollen använder detta register. En regressionstest jämför det med GPT Byggarens deklarerade konfiguration och byggarfunktioner. Self-testet härleder arkivlistan från den konfiguration installeraren kontrollerat. Byggaren använder fortsatt det aktuella projektets egna deklarerade targets så att äldre projekt inte behöver migrera bara för att kunna byggas.
+
+Claude Plugin är från CP-2 aktiverat som det sjätte runtime-målet i GPT Byggarens egen konfiguration. Installeraren accepterar under övergången även äldre femmålsprojekt utan Claude Plugin-deklaration. Se [Claude Plugin-runtime](claude-plugin-runtime.md).

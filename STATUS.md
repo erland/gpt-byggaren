@@ -45,3 +45,18 @@ Projektet har nu ett standardiserat evalpaket för bootstrap, multi-turn retenti
 - Lokalt: 314 pytest-tester godkända, inklusive regression för uppackad ZIP i annan katalog; distributionsbygge och self-test godkända.
 - Lint och ordinarie distributionskontroller passerar. Asset-/scriptkraven i den särskilda validatorn för nygenererade projekt ger samma fel på Byggarens egen äldre konfiguration före och efter CP-1; två hygiene-varningar om aktiva migrationsfiler är också oförändrade.
 - Nästa steg: CP-2, Claude Plugin-adapter. Inget Claude Plugin eller marketplace skapas ännu.
+
+## Claude Plugin – CP-2
+
+- Claude Plugin är ett aktiverat sjätte distributionsmål för GPT Byggaren,
+  med `.claude-plugin/plugin.json`, kanoniska Skills och eget runtime-kontrakt.
+- Ingen marketplace, MCP, hooks eller agenter genereras. Python-valideringen
+  kontrollerar frontmatter, resurser, manifestets filinventering och matchande ZIP.
+- Originalmotorns self-test kördes från den paketerade Claude Plugin-Skillen;
+  den byggde projekt-ZIP plus sex separata runtime-ZIP i ett isolerat workspace.
+- Lokalt: 322 pytest-tester godkända. Även deterministiskt generiskt plugin,
+  direkt scriptexekvering, separat projektspecifik Engine ZIP och äldre
+  femmålsprojekt verifierade.
+- CP-3 återstår: nya projekt ska välja sex mål som standard i de kanoniska
+  instruktionerna; migration och övriga projektgenereringskontrakt uppdateras.
+  Praktisk installation i Claude och Claude Code återstår till CP-4.
