@@ -1050,3 +1050,14 @@ GPT Byggaren v1.0 är klar när den kan:
 ## GitHub-standard
 
 Nya GPT-projekt ska normalt innehålla `README.md`, `.github/workflows/ci.yml` och `.github/workflows/release.yml`. GitHub-stöd är standard men kan väljas bort för uttryckligen lokala eller GitHub-fria projekt. Releaseversion ska härledas från GitHub Release-taggen.
+
+## Vidareutveckling – Claude Plugin
+
+Målet är att både GPT Byggaren och nya eller migrerade GPT-projekt kan distribuera ett separat Claude Plugin, utan marketplace. Befintliga runtime-mål bevaras.
+
+- CP-1: Förbered gemensam Skill-paketering och runtime-register, rätta katalogberoende och verifiera befintliga distributioner.
+- CP-2: Implementera plattformsspecifik Claude Plugin-adapter, manifest, resurser, runtime-kontrakt och distributionsvalidering.
+- CP-3: Utöka projektgenerering, motorinstallation, migrationsstöd, kanoniska policyer, scheman och leveransvalidering för sex runtime-mål.
+- CP-4: Verifiera den faktiska installationen och ett komplett nygenererat projekt i Claude; förbered release.
+
+Stegen CP-2–CP-4 är inte genomförda i CP-1. Avsikten är personlig ZIP-distribution; marketplace ingår inte.

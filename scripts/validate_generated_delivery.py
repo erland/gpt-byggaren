@@ -8,7 +8,16 @@ import zipfile
 import json
 import hashlib
 
-TARGETS = ("chat", "plugin", "claude_project", "claude_skills", "opencode")
+# Also support direct importlib loading by diagnostics and tests.
+import sys
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+from lib.project_model import canonical_runtime_targets
+
+RUNTIME_TARGETS = canonical_runtime_targets()
+
+TARGETS = tuple(RUNTIME_TARGETS)
 FORBIDDEN = {".git", "dist", "build", "__pycache__", ".pytest_cache", ".mypy_cache"}
 ENGINE = ("scripts/build_distributions.py", "scripts/lib/project_model.py",
           "scripts/validate_distributions.py", "scripts/validate_portable_skills.py")
@@ -61,7 +70,7 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                                 errors.append(f"Generated Skill {skill.get('id', '<unknown>')} requires {kind} list (use [] if unused)")
             targets = cfg.get("build_system", {}).get("runtime_targets", {}) if isinstance(cfg, dict) else {}
             if not isinstance(targets, dict) or any(key not in targets for key in TARGETS):
-                errors.append("Missing canonical five runtime_targets mapping")
+                errors.append("Missing canonical runtime_targets mapping")
             profiles = cfg.get("reference_profiles")
             if isinstance(profiles, dict) and profiles.get("root"):
                 profile_root = Path(str(profiles["root"]))
@@ -87,7 +96,7 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                     errors.append("Custom GPT must be disabled")
                 enabled_targets = cfg.get("build_system", {}).get("targets", [])
                 if not isinstance(enabled_targets, list) or set(enabled_targets) != set(TARGETS) | {"project"}:
-                    errors.append("Expected project and all five canonical build targets")
+                    errors.append("Expected project and all canonical build targets")
         except (ImportError, ValueError, TypeError, AttributeError) as exc:
             errors.append(f"Cannot inspect gpt-project.yaml: {exc}")
     for relative in ENGINE:
@@ -106,12 +115,12 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                 zip_entries = [item for item in entries if isinstance(item, dict)
                                and item.get("type") not in ("project_zip", "checksums")
                                and str(item.get("file", "")).endswith(".zip")]
-                if len(zip_entries) != 5:
-                    errors.append(f"Expected five runtime distributions, found {len(zip_entries)}")
-                expected_types = {"chat_zip", "plugin_zip", "claude_project_zip", "claude_skills_zip", "opencode_zip"}
+                if len(zip_entries) != len(TARGETS):
+                    errors.append(f"Expected {len(TARGETS)} runtime distributions, found {len(zip_entries)}")
+                expected_types = {target["artifact_type"] for target in RUNTIME_TARGETS.values()}
                 actual_types = [item.get("type") for item in zip_entries]
                 if set(actual_types) != expected_types or len(actual_types) != len(set(actual_types)):
-                    errors.append("Runtime distribution types must be exactly the canonical five, once each")
+                    errors.append("Runtime distribution types must be exactly the canonical runtime types, once each")
                 filenames = [item.get("file") for item in zip_entries if isinstance(item.get("file"), str)]
                 if len(filenames) != len(set(filenames)):
                     errors.append("Duplicate runtime distribution filenames")

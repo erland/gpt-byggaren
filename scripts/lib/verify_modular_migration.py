@@ -19,11 +19,11 @@ def inspect(root: Path, cfg: dict, version: str | None = None) -> dict:
                 "release_ready": False}
     dist = root / "dist"
     project_id = cfg["project"]["id"]
-    targets = {"chat": f"{project_id}-chat-{version}.zip",
-               "plugin": f"{project_id}-plugin-{version}.zip",
-               "claude_project": f"{project_id}-claude-project-{version}.zip",
-               "claude_skills": f"{project_id}-claude-skills-{version}.zip",
-               "opencode": f"{project_id}-opencode-{version}.zip"}
+    from .project_model import canonical_runtime_targets
+    targets = {
+        target: definition["filename_pattern"].replace("<project-id>", project_id).replace("<version>", version)
+        for target, definition in canonical_runtime_targets().items()
+    }
     expected = projected_instruction(root, cfg, definitions).strip()
     checks = {}
     errors = []

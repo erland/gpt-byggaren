@@ -59,9 +59,9 @@ project_hygiene:
   notes:
   - Stable release v1.0.0 validated and packaged.
 next_step:
-  recommended: maintenance
-  title: Maintenance mode
-  reason: Utvecklingsplan 1–30 är slutförd och v1.0.0 är stabil release.
+  recommended: CP-2
+  title: Implementera Claude Plugin-adaptern
+  reason: CP-1 har verifierats lokalt; befintliga runtime-mål är bevarade.
 resume:
   supported: true
   required_files:
@@ -88,3 +88,12 @@ maintenance:
     reason: GitHub Actions run 33034383995 failed because Python cache files entered
       Chat runtime and legacy tests were hard-coded to step 21.
     status: pass
+  claude_plugin:
+    plan: docs/development-plan.md
+    last_completed_step: CP-1
+    next_step: CP-2
+    marketplace: false
+    status: pass
+    evidence:
+    - 314 pytest-tester godkända lokalt
+    - Distributionsbygge och self-test godkända

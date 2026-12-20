@@ -5,6 +5,29 @@ from typing import Any
 import yaml
 
 
+# Supported peer targets in the canonical generator, independent of the
+# project's selected targets. Retired/legacy adapters are not required here.
+CANONICAL_RUNTIME_TARGETS = {
+    "chat": {"builder": "chat", "runtime_key": "chat_zip", "runtime_id": "chatgpt_chat"},
+    "plugin": {"builder": "plugin", "runtime_key": "plugin", "runtime_id": "openai_plugin"},
+    "claude_project": {"builder": "claude", "runtime_key": "claude", "runtime_id": "claude_project"},
+    "claude_skills": {"builder": "claude_skills", "runtime_key": "claude", "runtime_id": "claude_skills"},
+    "opencode": {"builder": "opencode", "runtime_key": "opencode", "runtime_id": "opencode"},
+}
+
+
+def canonical_runtime_targets() -> dict[str, dict[str, str]]:
+    """Return full target definitions used by generated-project contracts."""
+    return {
+        target: {
+            **definition,
+            "artifact_type": f"{target}_zip",
+            "filename_pattern": f"<project-id>-{target.replace('_', '-')}-<version>.zip",
+        }
+        for target, definition in CANONICAL_RUNTIME_TARGETS.items()
+    }
+
+
 def load_yaml(path: Path) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):

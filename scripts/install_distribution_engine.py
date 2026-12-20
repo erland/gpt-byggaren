@@ -9,6 +9,15 @@ import argparse
 import shutil
 from pathlib import Path
 
+# Also support direct importlib loading by diagnostics and tests.
+import sys
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+from lib.project_model import canonical_runtime_targets
+
+RUNTIME_TARGETS = canonical_runtime_targets()
+
 ENGINE_FILES = (
     "scripts/build_distributions.py",
     "scripts/lib/project_model.py",
@@ -18,7 +27,7 @@ ENGINE_FILES = (
     "scripts/validate_distributions.py",
     "scripts/validate_portable_skills.py",
 )
-REQUIRED_BUILDERS = {"chat": "chat", "plugin": "plugin", "claude_project": "claude", "claude_skills": "claude_skills", "opencode": "opencode"}
+REQUIRED_BUILDERS = {target: definition["builder"] for target, definition in RUNTIME_TARGETS.items()}
 REQUIRED_TARGETS = set(REQUIRED_BUILDERS)
 
 
@@ -58,12 +67,12 @@ def install(source: Path, project: Path) -> list[str]:
             raise ValueError(f"runtime_targets.{target} missing: {', '.join(missing_fields)}")
     configured = build_system.get("targets")
     if not isinstance(configured, list) or set(configured) != REQUIRED_TARGETS | {"project"}:
-        raise ValueError("New projects must select project plus all five canonical runtime targets")
+        raise ValueError("New projects must select project plus all canonical runtime targets")
     runtime = cfg.get("runtime")
-    required_runtime = ("chat_zip", "plugin", "claude", "opencode", "custom_gpt")
+    required_runtime = {target["runtime_key"] for target in RUNTIME_TARGETS.values()} | {"custom_gpt"}
     if not isinstance(runtime, dict):
         raise ValueError("Missing runtime configuration mapping")
-    for key in required_runtime:
+    for key in sorted(required_runtime):
         if not isinstance(runtime.get(key), dict):
             raise ValueError(f"Missing runtime.{key} configuration mapping")
     if runtime.get("custom_gpt", {}).get("enabled") is not False:

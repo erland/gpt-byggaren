@@ -51,7 +51,7 @@ def test_rejects_missing_distribution_artifact(tmp_path):
 def test_rejects_incomplete_distribution_manifest(tmp_path):
     (tmp_path / "DELIVERY-MANIFEST.json").write_text('{"artifacts": []}', encoding="utf-8")
     errors = delivery.validate(tmp_path, dist_dir=tmp_path)
-    assert "Expected five runtime distributions, found 0" in errors
+    assert "Expected 5 runtime distributions, found 0" in errors
 
 
 def test_rejects_disabled_targets_or_enabled_custom_gpt(tmp_path):
@@ -61,7 +61,7 @@ def test_rejects_disabled_targets_or_enabled_custom_gpt(tmp_path):
     cfg["runtime"]["custom_gpt"]["enabled"] = True
     (tmp_path / "gpt-project.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
     errors = delivery.validate(tmp_path)
-    assert "Expected project and all five canonical build targets" in errors
+    assert "Expected project and all canonical build targets" in errors
     assert "Custom GPT must be disabled" in errors
 
 
@@ -97,7 +97,7 @@ def test_rejects_duplicate_runtime_types_even_with_five_zips(tmp_path):
                           "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
     (dist / "DELIVERY-MANIFEST.json").write_text(json.dumps({"artifacts": artifacts}))
     errors = delivery.validate(tmp_path, dist_dir=dist)
-    assert "Runtime distribution types must be exactly the canonical five, once each" in errors
+    assert "Runtime distribution types must be exactly the canonical runtime types, once each" in errors
 
 
 def test_rejects_tampered_runtime_digest(tmp_path):
