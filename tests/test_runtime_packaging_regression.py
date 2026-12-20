@@ -42,3 +42,48 @@ def test_plugin_does_not_copy_unrelated_builder_helpers(tmp_path):
     assert (out / "scripts" / "task.py").exists()
     assert (out / "scripts" / "lib" / "needed.py").exists()
     assert not (out / "scripts" / "lib" / "unrelated_builder.py").exists()
+
+
+def test_builder_plugin_is_independent_of_source_directory_name(tmp_path):
+    import shutil
+    import subprocess
+    import sys
+
+    renamed = tmp_path / "extracted-gpt-byggaren-main"
+    shutil.copytree(
+        ROOT, renamed,
+        ignore=shutil.ignore_patterns(".git", "build", "dist", "__pycache__", ".pytest_cache"),
+    )
+    for script, args in (
+        ("build_distributions.py", ["--version", "0.0.0-test"]),
+        ("validate_distributions.py", []),
+    ):
+        result = subprocess.run(
+            [sys.executable, str(renamed / "scripts" / script), "--project-root", str(renamed), *args],
+            capture_output=True, text=True,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_unrelated_project_in_builder_named_directory_stays_minimal(tmp_path):
+    root = tmp_path / "gpt-byggaren"
+    lib = root / "scripts" / "lib"
+    lib.mkdir(parents=True)
+    (root / "scripts" / "task.py").write_text("from lib.needed import helper\n")
+    (lib / "needed.py").write_text("def helper(): return True\n")
+    (lib / "unrelated.py").write_text("def unrelated(): return False\n")
+    (root / "instructions.md").write_text("Follow the user's instructions.")
+    cfg = {
+        "project": {"id": "unrelated-project"},
+        "instructions": {"canonical": "instructions.md"},
+        "skills": {"definitions": [
+            {"id": "sample", "description": "Sample", "scripts": ["scripts/task.py"],
+             "references": [], "assets": []},
+        ]},
+    }
+
+    [(skill_id, skill_dir, body)] = list(MOD.prepare_skill_packages(root, cfg, tmp_path / "out"))
+    assert skill_id == "sample"
+    assert "Follow the user's instructions." in body
+    assert (skill_dir / "scripts" / "lib" / "needed.py").is_file()
+    assert not (skill_dir / "scripts" / "lib" / "unrelated.py").exists()

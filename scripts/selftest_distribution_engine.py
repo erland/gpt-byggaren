@@ -130,10 +130,25 @@ def diagnose(source: Path) -> dict:
             return report
         stage("installer", True, "Canonical installer completed", output=installed.stdout[-1200:])
 
+        # The installer has validated the configured canonical targets. Derive
+        # the smoke build and its expected files from that same project.
+        selected = cfg["build_system"]["targets"]
+        version = "0.0.0-selftest"
+        expected = {f"{cfg['project']['id']}-project-{version}.zip"}
+        for target in selected:
+            if target == "project":
+                continue
+            definition = cfg["build_system"]["runtime_targets"][target]
+            expected.add(definition["filename_pattern"].replace(
+                "<project-id>", cfg["project"]["id"]
+            ).replace("<version>", version))
+        if len(expected) != len(selected):
+            stage("build", False, "Canonical targets must yield distinct archive filenames")
+            return report
         build_cmd = [
             sys.executable, str(project / "scripts/build_distributions.py"),
-            "--project-root", str(project), "--version", "0.0.0-selftest",
-            "--targets", "project,chat,plugin,claude_project,claude_skills,opencode",
+            "--project-root", str(project), "--version", version,
+            "--targets", ",".join(selected),
         ]
         try:
             built = subprocess.run(build_cmd, capture_output=True, text=True, timeout=150)
@@ -141,13 +156,13 @@ def diagnose(source: Path) -> dict:
             stage("build", False, f"{type(exc).__name__}: {exc}")
             return report
         archives = sorted((project / "dist").glob("*.zip"))
-        if built.returncode or len(archives) != 6:
+        if built.returncode or {archive.name for archive in archives} != expected:
             stage("build", False,
                   (built.stderr or built.stdout)[-2400:] or
-                  f"Expected six archives, got {len(archives)}",
+                  f"Expected archives {sorted(expected)}, got {[archive.name for archive in archives]}",
                   exit_code=built.returncode, archive_count=len(archives))
             return report
-        stage("build", True, "Canonical project and five peer distributions built",
+        stage("build", True, f"Canonical project and {len(selected) - 1} peer distributions built",
               archive_count=len(archives))
         report["ok"] = True
     return report

@@ -36,3 +36,12 @@ Projektet går nu över i **maintenance mode**.
 ## Steg 4 – instruktionsefterlevnad
 
 Projektet har nu ett standardiserat evalpaket för bootstrap, multi-turn retention, terminal behavior och Knowledge-independence. Evalfallen beskriver avsett beteende och modellresultat ska dokumenteras separat från specifikationen.
+
+## Claude Plugin – CP-1
+
+- Gemensam Skill-paketering för OpenAI Plugin, Claude Skills och OpenCode; OpenAI-handoff separerad från grundpaketeringen.
+- Gemensamt register för obligatoriska genererade runtime-mål; installations-, leverans- och migrationskontroller samt self-test har anpassats.
+- Projekt-ID, inte källkatalogens namn, styr GPT Byggarens extra scriptberoenden.
+- Lokalt: 314 pytest-tester godkända, inklusive regression för uppackad ZIP i annan katalog; distributionsbygge och self-test godkända.
+- Lint och ordinarie distributionskontroller passerar. Asset-/scriptkraven i den särskilda validatorn för nygenererade projekt ger samma fel på Byggarens egen äldre konfiguration före och efter CP-1; två hygiene-varningar om aktiva migrationsfiler är också oförändrade.
+- Nästa steg: CP-2, Claude Plugin-adapter. Inget Claude Plugin eller marketplace skapas ännu.

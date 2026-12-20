@@ -228,3 +228,16 @@ def test_custom_gpt_is_not_an_active_distribution():
     assert "custom-gpt" not in cfg["build_system"]["targets"]
     assert "custom-gpt" not in cfg["build_system"]["runtime_targets"]
     assert "plugin" in cfg["build_system"]["targets"]
+
+
+def test_canonical_target_registry_matches_project_and_builders():
+    import yaml
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from lib.project_model import canonical_runtime_targets
+    from build_distributions import RUNTIME_BUILDERS
+
+    cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text())
+    target_definitions = canonical_runtime_targets()
+    assert target_definitions == cfg["build_system"]["runtime_targets"]
+    assert set(cfg["build_system"]["targets"]) == {"project", *target_definitions}
+    assert all(target["builder"] in RUNTIME_BUILDERS for target in target_definitions.values())
