@@ -38,6 +38,7 @@ RUNTIME_BUILD_FLAGS = {
     "claude": "build_claude_project_zip",
     "opencode": "build_opencode_zip",
     "plugin": "build_plugin_zip",
+    "claude_plugin": "build_claude_plugin_zip",
 }
 
 EXPECTED_TRANSITIONS = {

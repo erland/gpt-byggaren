@@ -182,6 +182,15 @@ runtime:
       require_manifest: true
       require_skill: true
       require_skill_frontmatter: true
+  claude_plugin:
+    enabled: true
+    role: peer_distribution
+    mode: claude_plugin
+    schema: schemas/claude-plugin-runtime.schema.json
+    policy: src/runtime-policy/claude-plugin-runtime-policy.md
+    model: docs/claude-plugin-runtime.md
+    templates:
+      readme: templates/README.claude-plugin.md.tpl
   custom_gpt:
     enabled: false
     role: peer_distribution
@@ -401,6 +410,7 @@ build:
   build_custom_gpt_zip: false
   build_claude_project_zip: true
   build_claude_skills_zip: true
+  build_claude_plugin_zip: true
   build_opencode_zip: true
   build_plugin_zip: true
   direct_downloads_without_github: true
@@ -422,6 +432,7 @@ release:
     - chat_zip
     - claude_project_zip_when_enabled
     - claude_skills_zip_when_enabled
+    - claude_plugin_zip_when_enabled
     - opencode_zip_when_enabled
     - plugin_zip_when_enabled
     - checksums
@@ -484,6 +495,7 @@ artifacts:
     custom_gpt_zip: runtime_package
     claude_project_zip: runtime_package
     claude_skills_zip: runtime_package
+    claude_plugin_zip: runtime_package
     opencode_zip: runtime_package
     plugin_zip: runtime_package
     validation_report: validation_report
@@ -703,6 +715,7 @@ runtime_parity:
   - chatgpt_chat
   - claude_project
   - claude_skills
+  - claude_plugin
   - opencode
   - openai_plugin
   compared_categories:
@@ -751,6 +764,7 @@ build_system:
   - chat
   - claude_project
   - claude_skills
+  - claude_plugin
   - opencode
   - plugin
   runtime_targets:
@@ -772,6 +786,12 @@ build_system:
       builder: claude_skills
       artifact_type: claude_skills_zip
       filename_pattern: <project-id>-claude-skills-<version>.zip
+    claude_plugin:
+      runtime_id: claude_plugin
+      runtime_key: claude_plugin
+      builder: claude_plugin
+      artifact_type: claude_plugin_zip
+      filename_pattern: <project-id>-claude-plugin-<version>.zip
     opencode:
       runtime_id: opencode
       runtime_key: opencode
@@ -807,6 +827,7 @@ direct_build:
   - chat_zip
   - claude_project_zip_when_enabled
   - claude_skills_zip_when_enabled
+  - claude_plugin_zip_when_enabled
   - opencode_zip_when_enabled
   - plugin_zip_when_enabled
   - checksums
@@ -1042,6 +1063,7 @@ end_to_end_testing:
   - custom_gpt_zip
   - claude_project_zip
   - claude_skills_zip
+  - claude_plugin_zip
   - checksums
   - delivery_manifest
 architecture:

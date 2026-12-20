@@ -30,6 +30,8 @@ Aktiva distributionsmål är:
 
 - **ChatGPT Chat / Chat ZIP** – portabel ChatGPT-runtime.
 - **Claude Projects** – portabel Project Instructions + Knowledge-distribution för Claude Projects.
+- **Claude Skills** – portabla individuella Skills med referenser och resurser.
+- **Claude Plugin** – personligt Skills-first-plugin med Claude-manifest, utan marketplace.
 - **OpenCode** – agentisk workspace-runtime med `AGENTS.md`, Skills och explicita custom tools.
 - **OpenAI Plugin** – skills-first runtime med `plugin.json`, `SKILL.md`, references, assets och runtime-relevanta scripts.
 
@@ -51,6 +53,15 @@ Det enklaste sättet är att använda en byggd release av GPT Byggaren. Välj de
 ### Claude Projects
 
 Claude-distributionen innehåller Project Instructions, Knowledge-material och runtime-contract för att sätta upp GPT Byggaren som ett Claude Project.
+
+### Claude Plugin
+
+GPT Byggaren bygger `<project-id>-claude-plugin-<version>.zip`. Ladda upp paketet
+som personligt plugin i Claude där funktionen är tillgänglig, eller ladda det
+lokalt i Claude Code med `claude --plugin-dir <path>`. Ingen marketplace krävs.
+Kör gärna `claude plugin validate <uppackad-katalog>` före användning.
+Python-validering och paketerad engine-selftest har verifierats; installation
+i Claude återstår. Se [Claude Plugin-runtime](docs/claude-plugin-runtime.md).
 
 ### OpenCode
 
@@ -198,6 +209,7 @@ För att hålla README:n användbar ligger detaljerna i separata dokument.
 - [`docs/chat-zip-runtime.md`](docs/chat-zip-runtime.md)
 - [`docs/custom-gpt-compilation.md`](docs/custom-gpt-compilation.md) – historisk Builder-kompilering för migreringsreferens
 - [`docs/claude-portable-runtime.md`](docs/claude-portable-runtime.md)
+- [`docs/claude-plugin-runtime.md`](docs/claude-plugin-runtime.md)
 - [`docs/opencode-runtime.md`](docs/opencode-runtime.md)
 - [`docs/plugin-runtime.md`](docs/plugin-runtime.md)
 - [`docs/runtime-parity.md`](docs/runtime-parity.md)

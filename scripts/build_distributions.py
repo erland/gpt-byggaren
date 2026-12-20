@@ -673,9 +673,17 @@ def canonical_skill_definitions(cfg: dict) -> list[dict]:
     }]
 
 
+def validate_skill_id(skill_id: str) -> None:
+    import re
+    if not isinstance(skill_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", skill_id) or len(skill_id) > 64:
+        raise ValueError(f"Invalid Agent Skill ID: {skill_id!r}")
+
+
 def validate_skill_dependencies(definitions: list[dict]) -> None:
     """Fail closed on unknown, self-referential or cyclic Skill handoffs."""
     ids = [item["id"] for item in definitions]
+    for skill_id in ids:
+        validate_skill_id(skill_id)
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate canonical Skill IDs")
     graph = {}
@@ -703,11 +711,10 @@ def validate_skill_dependencies(definitions: list[dict]) -> None:
         visit(skill_id)
 
 
-def plugin_manifest(cfg: dict, version: str) -> dict:
-    """Build deterministic Plugin v1 metadata from canonical project data only."""
+def plugin_metadata(cfg: dict, version: str) -> dict:
+    """Build common plugin metadata from canonical project data only."""
     project = cfg.get("project") or {}
     manifest = {
-        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
         "name": str(project.get("id") or "").strip(),
         "version": str(version).strip(),
         "description": str(project.get("description") or "").strip(),
@@ -735,6 +742,23 @@ def plugin_manifest(cfg: dict, version: str) -> dict:
     if missing:
         raise SystemExit("Plugin manifest requires canonical metadata: " + ", ".join(missing))
 
+    return manifest
+
+
+def plugin_manifest(cfg: dict, version: str) -> dict:
+    """OpenAI Plugin v1 metadata, preserving its platform-specific schema."""
+    return {
+        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+        **plugin_metadata(cfg, version),
+    }
+
+
+def claude_plugin_manifest(cfg: dict, version: str) -> dict:
+    """Claude uses its own manifest format, with Skills at the package root."""
+    import re
+    manifest = plugin_metadata(cfg, version)
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", manifest["name"]):
+        raise ValueError(f"Invalid Claude Plugin name: {manifest['name']!r}")
     return manifest
 
 
@@ -853,24 +877,26 @@ def compile_skill_markdown(
     canonical_instruction: str | None = None,
     include_canonical_behavior: bool = False,
     runtime_requirements: dict | None = None,
+    frontmatter_metadata: dict[str, str] | None = None,
 ) -> str:
     """Compile one canonical skill definition into deterministic SKILL.md text."""
     # Agent Skills frontmatter name is the directory/technical identifier,
     # not the human-readable display name.
-    import re
     skill_id = skill["id"]
-    if not isinstance(skill_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", skill_id) or len(skill_id) > 64:
-        raise ValueError(f"Invalid Agent Skill ID: {skill_id!r}")
-    frontmatter = [
-        "---",
-        f"name: {skill_id}",
-        f"description: {skill['description']}",
-    ]
-    if compatibility:
-        frontmatter.append(f"compatibility: {compatibility}")
+    validate_skill_id(skill_id)
+    if frontmatter_metadata is None:
+        # Keep the existing portable Skill serialization stable.
+        frontmatter = ["---", f"name: {skill_id}", f"description: {skill['description']}"]
+        if compatibility:
+            frontmatter.append(f"compatibility: {compatibility}")
+        frontmatter.extend(["metadata:", "  source: generated-from-canonical-project"])
+    else:
+        data = {"name": skill_id, "description": skill["description"]}
+        if compatibility:
+            data["compatibility"] = compatibility
+        data["metadata"] = {"source": "generated-from-canonical-project", **frontmatter_metadata}
+        frontmatter = ["---", *yaml.safe_dump(data, allow_unicode=True, sort_keys=False).rstrip().splitlines()]
     frontmatter.extend([
-        "metadata:",
-        "  source: generated-from-canonical-project",
         "---",
         "",
         "## Purpose",
@@ -1021,6 +1047,26 @@ def plugin_runtime_contract(cfg: dict, built_skills: list[str] | None = None) ->
     }
 
 
+def claude_plugin_runtime_contract(cfg: dict, built_skills: list[str] | None = None) -> dict:
+    """Skills-first Claude Plugin; execution remains conditional on its host."""
+    snapshot = claude_skills_runtime_contract(cfg, built_skills)
+    snapshot["runtime_id"] = "claude_plugin"
+    adapter = snapshot["adapter"]
+    adapter.update({
+        "mode": "claude_plugin",
+        "manifest": ".claude-plugin/plugin.json",
+        "agents_generated": False,
+        "marketplace_generated": False,
+    })
+    adapter["parity_notes"].update({
+        "artifact": "Personal Claude Plugin ZIP, without a marketplace.",
+        "workspace_state": "Use a separate writable project workspace; never write into the installed plugin cache.",
+        "tool": "Run packaged scripts when available with compatible host permissions and dependencies; otherwise use the declared fallback.",
+        "capability": "Chat, Cowork and Claude Code differ in execution and workspace access; host execution is not proven by packaging.",
+    })
+    return snapshot
+
+
 def _copy_skill_resources(
     root: Path, skill_dir: Path, resources: dict[str, list[str]], *,
     include_all_shared_helpers: bool = False,
@@ -1078,6 +1124,7 @@ def prepare_skill_packages(
     root: Path, cfg: dict, skills_root: Path, *,
     compatibility: str | None = None, runtime: str = "standalone",
     include_canonical_behavior: bool = True,
+    frontmatter_metadata: dict[str, str] | None = None,
 ) -> Iterator[tuple[str, Path, str]]:
     """Prepare canonical Skill resources and text; adapters own host-specific additions."""
     definitions = canonical_skill_definitions(cfg)
@@ -1097,6 +1144,7 @@ def prepare_skill_packages(
             canonical_instruction=skill_instruction(root, cfg, definitions, skill, runtime=runtime),
             include_canonical_behavior=include_canonical_behavior,
             runtime_requirements=plugin_script_runtime_requirements(cfg, resources["scripts"]),
+            frontmatter_metadata=frontmatter_metadata,
         )
         skill_dir.mkdir(parents=True, exist_ok=True)
         yield skill_id, skill_dir, body
@@ -1122,7 +1170,7 @@ def openai_skill_handoff(
             "`scripts/selftest_distribution_engine.py --source <materialized-engine-root>` "
             "in a compatible Python workspace. The self-test checks source files, "
             "materialization, SHA-256 integrity, the original installer and a "
-            "six-archive smoke build. Report the first failed stage and its "
+            "smoke build of the configured runtime targets. Report the first failed stage and its "
             "error verbatim. If no writable workspace or Python execution "
             "is available, report materialize/installer as unavailable; "
             "never claim self-test success or invent an alternative packager.\\n"
@@ -1276,6 +1324,96 @@ def build_plugin(root: Path, cfg: dict, build_root: Path, version: str) -> Path:
     manifest["skills"] = built_skills
     manifest["contract_snapshot"] = "runtime-contract.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
+def build_claude_plugin(root: Path, cfg: dict, build_root: Path, version: str) -> Path:
+    """Build an installable personal Claude Plugin from canonical Skills."""
+    out = build_root / "claude-plugin"
+    ensure_clean_dir(out)
+    manifest_path = out / ".claude-plugin" / "plugin.json"
+    manifest_path.parent.mkdir(parents=True)
+    manifest_path.write_text(
+        json.dumps(claude_plugin_manifest(cfg, version), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    definitions = canonical_skill_definitions(cfg)
+    projected_instruction(root, cfg, definitions)
+    built_skills = []
+    is_builder = cfg["project"]["id"] == "gpt-byggaren"
+    from lib.engine_package import engine_config, engine_filename
+    project_engine = engine_config(cfg)
+    for skill_id, skill_dir, body in prepare_skill_packages(
+        root, cfg, out / "skills",
+        frontmatter_metadata={"plugin_id": cfg["project"]["id"], "plugin_version": version},
+    ):
+        body += (
+            "\n## Claude Plugin execution\n\n"
+            "Resolve packaged resources from this installed Skill. "
+            "Use a separate writable project workspace, not the plugin installation/cache. "
+            "Run original scripts only when files, permissions and dependencies are available. "
+            "Report actual execution results or apply the declared fallback; do not simulate success.\n"
+        )
+        if is_builder:
+            body += (
+                "\n## GPT Builder engine access\n\n"
+                "For project creation or resumption, activate the distribution-and-parity Skill "
+                "and use its original bundled engine. Do not apply the ChatGPT Plugin attachment "
+                "procedure merely because this is a plugin. If the engine cannot be accessed or "
+                "executed, explain the blocker and allow only explicitly unverified source work.\n"
+            )
+            if skill_id == "distribution-and-parity":
+                bundle_distribution_engine(root, skill_dir / "scripts")
+                body += (
+                    "\nResolve the bundled engine root relative to this Skill at "
+                    "`scripts/distribution-engine/`. Run the original "
+                    "`scripts/distribution-engine/scripts/selftest_distribution_engine.py` "
+                    "with `--source` pointing to that root, using compatible Python with "
+                    "PyYAML and jsonschema. Require a PASS before running its installer/builders "
+                    "in a separate writable workspace. Do not invent a replacement engine.\n"
+                )
+        elif project_engine:
+            body += (
+                "\n## Project engine fallback\n\n"
+                "Prefer directly packaged script resources. If they are insufficient, use the "
+                f"matching project Engine ZIP `{engine_filename(cfg, version)}` from the same "
+                "delivery in a separate workspace. Validate archive identity, version, safe paths "
+                "and file hashes, then run its declared self-test. Never claim execution without evidence.\n"
+            )
+        (skill_dir / "SKILL.md").write_text(body, encoding="utf-8")
+        built_skills.append(skill_id)
+
+    if not built_skills:
+        raise SystemExit("Claude Plugin requires at least one Skill")
+
+    readme_template = cfg.get("runtime", {}).get("claude_plugin", {}).get("templates", {}).get(
+        "readme", "templates/README.claude-plugin.md.tpl"
+    )
+    template_path = root / readme_template
+    if not template_path.is_file() or not template_path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Missing or unsafe Claude Plugin README template")
+    (out / "README.md").write_text(
+        render_template(template_path.read_text(encoding="utf-8"), {
+            "GPT_NAME": cfg["project"]["name"],
+            "VERSION": version,
+            "SKILLS": "\n".join(f"- `{skill_id}`" for skill_id in built_skills),
+        }), encoding="utf-8",
+    )
+    (out / "VERSION").write_text(version + "\n", encoding="utf-8")
+    (out / "runtime-contract.json").write_text(
+        json.dumps(claude_plugin_runtime_contract(cfg, built_skills), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    write_manifest(out, cfg["project"]["id"] + "-claude-plugin", version, ".claude-plugin/plugin.json")
+    path = out / "MANIFEST.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest.update({
+        "adapter_id": "claude_plugin",
+        "plugin_manifest": ".claude-plugin/plugin.json",
+        "skills": built_skills,
+        "contract_snapshot": "runtime-contract.json",
+    })
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out
 
 
@@ -1496,6 +1634,7 @@ RUNTIME_BUILDERS = {
     "custom_gpt": build_custom,
     "claude": build_claude,
     "claude_skills": build_claude_skills,
+    "claude_plugin": build_claude_plugin,
     "opencode": build_opencode,
     "plugin": build_plugin,
 }
@@ -1565,6 +1704,10 @@ def artifact_type_for_distribution(cfg: dict, filename: str, version: str) -> st
     project_id = cfg["project"]["id"]
     if filename == f"{project_id}-project-{version}.zip":
         return "project_zip"
+
+    from lib.engine_package import engine_config, engine_filename
+    if engine_config(cfg) and filename == engine_filename(cfg, version):
+        return "engine_zip"
 
     for target_cfg in (cfg.get("build_system", {}).get("runtime_targets") or {}).values():
         pattern = target_cfg.get("filename_pattern")
@@ -1701,7 +1844,8 @@ def main() -> int:
         stable_write_zip(project_zip, root, project_files(root))
 
     from lib.engine_package import package_engine
-    if "plugin" in targets and cfg.get("runtime", {}).get("plugin", {}).get("enabled"):
+    if any(target in targets and cfg.get("runtime", {}).get(target, {}).get("enabled")
+           for target in ("plugin", "claude_plugin")):
         package_engine(root, cfg, version, dist)
 
     write_checksums(dist)

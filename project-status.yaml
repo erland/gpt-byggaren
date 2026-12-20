@@ -59,9 +59,9 @@ project_hygiene:
   notes:
   - Stable release v1.0.0 validated and packaged.
 next_step:
-  recommended: CP-2
-  title: Implementera Claude Plugin-adaptern
-  reason: CP-1 har verifierats lokalt; befintliga runtime-mål är bevarade.
+  recommended: CP-3
+  title: Inför Claude Plugin i projektgenerering och migrering
+  reason: CP-2 är verifierat lokalt; standardinstruktioner och migrationskontrakt återstår.
 resume:
   supported: true
   required_files:
@@ -90,10 +90,12 @@ maintenance:
     status: pass
   claude_plugin:
     plan: docs/development-plan.md
-    last_completed_step: CP-1
-    next_step: CP-2
+    last_completed_step: CP-2
+    next_step: CP-3
     marketplace: false
     status: pass
     evidence:
-    - 314 pytest-tester godkända lokalt
-    - Distributionsbygge och self-test godkända
+    - 322 pytest-tester godkända lokalt
+    - Sju ZIP-arkiv och ordinarie distributionsvalidering godkända
+    - Originalmotorns self-test godkänt från paketerad Claude Plugin-Skill
+    host_installation_verified: false

@@ -13,11 +13,8 @@ import sys
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
-from lib.project_model import canonical_runtime_targets
+from lib.project_model import required_runtime_targets
 
-RUNTIME_TARGETS = canonical_runtime_targets()
-
-TARGETS = tuple(RUNTIME_TARGETS)
 FORBIDDEN = {".git", "dist", "build", "__pycache__", ".pytest_cache", ".mypy_cache"}
 ENGINE = ("scripts/build_distributions.py", "scripts/lib/project_model.py",
           "scripts/validate_distributions.py", "scripts/validate_portable_skills.py")
@@ -25,6 +22,8 @@ ENGINE = ("scripts/build_distributions.py", "scripts/lib/project_model.py",
 
 def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None = None) -> list[str]:
     errors: list[str] = []
+    expected_targets = required_runtime_targets({})
+    cfg = None
     if not (root / ".gitignore").is_file():
         errors.append("Missing .gitignore")
     else:
@@ -68,8 +67,9 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                         for kind in ("references", "assets", "scripts"):
                             if not isinstance(skill.get(kind), list):
                                 errors.append(f"Generated Skill {skill.get('id', '<unknown>')} requires {kind} list (use [] if unused)")
+            expected_targets = required_runtime_targets(cfg) if isinstance(cfg, dict) else expected_targets
             targets = cfg.get("build_system", {}).get("runtime_targets", {}) if isinstance(cfg, dict) else {}
-            if not isinstance(targets, dict) or any(key not in targets for key in TARGETS):
+            if not isinstance(targets, dict) or any(key not in targets for key in expected_targets):
                 errors.append("Missing canonical runtime_targets mapping")
             profiles = cfg.get("reference_profiles")
             if isinstance(profiles, dict) and profiles.get("root"):
@@ -95,7 +95,7 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                 if cfg["runtime"].get("custom_gpt", {}).get("enabled") is not False:
                     errors.append("Custom GPT must be disabled")
                 enabled_targets = cfg.get("build_system", {}).get("targets", [])
-                if not isinstance(enabled_targets, list) or set(enabled_targets) != set(TARGETS) | {"project"}:
+                if not isinstance(enabled_targets, list) or set(enabled_targets) != set(expected_targets) | {"project"}:
                     errors.append("Expected project and all canonical build targets")
         except (ImportError, ValueError, TypeError, AttributeError) as exc:
             errors.append(f"Cannot inspect gpt-project.yaml: {exc}")
@@ -113,11 +113,19 @@ def validate(root: Path, project_zip: Path | None = None, dist_dir: Path | None 
                 if not isinstance(entries, list):
                     raise ValueError("artifacts must be a list")
                 zip_entries = [item for item in entries if isinstance(item, dict)
-                               and item.get("type") not in ("project_zip", "checksums")
+                               and item.get("type") not in ("project_zip", "checksums", "engine_zip")
                                and str(item.get("file", "")).endswith(".zip")]
-                if len(zip_entries) != len(TARGETS):
-                    errors.append(f"Expected {len(TARGETS)} runtime distributions, found {len(zip_entries)}")
-                expected_types = {target["artifact_type"] for target in RUNTIME_TARGETS.values()}
+                if len(zip_entries) != len(expected_targets):
+                    errors.append(f"Expected {len(expected_targets)} runtime distributions, found {len(zip_entries)}")
+                expected_types = {target["artifact_type"] for target in expected_targets.values()}
+                engine_entries = [item for item in entries if isinstance(item, dict) and item.get("type") == "engine_zip"]
+                engine_enabled = isinstance(cfg, dict) and bool(cfg.get("engine", {}).get("enabled"))
+                if engine_enabled:
+                    expected_engine = f"{cfg['project']['id']}-engine-{data.get('version')}.zip"
+                    if len(engine_entries) != 1 or engine_entries[0].get("file") != expected_engine:
+                        errors.append("Missing or invalid declared Engine ZIP")
+                elif engine_entries:
+                    errors.append("Unexpected Engine ZIP without canonical engine configuration")
                 actual_types = [item.get("type") for item in zip_entries]
                 if set(actual_types) != expected_types or len(actual_types) != len(set(actual_types)):
                     errors.append("Runtime distribution types must be exactly the canonical runtime types, once each")

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Claude Plugin Runtime Configuration",
+  "type": "object",
+  "required": ["enabled", "role", "mode"],
+  "properties": {
+    "enabled": {"type": "boolean"},
+    "role": {"const": "peer_distribution"},
+    "mode": {"const": "claude_plugin"},
+    "templates": {
+      "type": "object",
+      "properties": {"readme": {"type": "string", "minLength": 1}}
+    }
+  }
+}

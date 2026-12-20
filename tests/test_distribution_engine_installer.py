@@ -97,12 +97,12 @@ def test_installed_engine_builds_distinct_runtime_archives(tmp_path):
     result = subprocess.run(
         [sys.executable, str(project / "scripts/build_distributions.py"),
          "--project-root", str(project), "--version", "0.1.0",
-         "--targets", "project,chat,plugin,claude_project,claude_skills,opencode"],
+         "--targets", ",".join(config["build_system"]["targets"])],
         capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stdout + "\\n" + result.stderr
     archives = list((project / "dist").glob("*.zip"))
-    assert len(archives) == 6
+    assert len(archives) == len(config["build_system"]["targets"])
     assert (project / ".gitignore").is_file()
     assert not list(project.glob("*custom-gpt*.zip"))
     project_archive = project / "dist/generated-smoke-project-0.1.0.zip"
@@ -133,7 +133,7 @@ def test_installed_engine_builds_distinct_runtime_archives(tmp_path):
             continue
         with zipfile.ZipFile(archive) as zf:
             layouts.append(frozenset(zf.namelist()))
-    assert len(set(layouts)) == 5
+    assert len(set(layouts)) == len(config["build_system"]["targets"]) - 1
     for archive in archives:
         with zipfile.ZipFile(archive) as zf:
             assert all("gpt-byggaren" not in name for name in zf.namelist())
@@ -217,3 +217,16 @@ def test_installer_creates_gitignore_without_overwriting_existing(tmp_path):
     (project / ".gitignore").write_text("custom-ignore\\n", encoding="utf-8")
     module.install(ROOT, project)
     assert (project / ".gitignore").read_text(encoding="utf-8") == "custom-ignore\\n"
+
+
+def test_legacy_five_target_configuration_still_installs(tmp_path):
+    project = tmp_path / "legacy"
+    project.mkdir()
+    cfg = yaml.safe_load((ROOT / "gpt-project.yaml").read_text())
+    cfg["runtime"].pop("claude_plugin")
+    cfg["build_system"]["targets"].remove("claude_plugin")
+    cfg["build_system"]["runtime_targets"].pop("claude_plugin")
+    original = yaml.safe_dump(cfg)
+    (project / "gpt-project.yaml").write_text(original)
+    assert module.install(ROOT, project)
+    assert (project / "gpt-project.yaml").read_text() == original
