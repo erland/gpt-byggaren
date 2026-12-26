@@ -53,6 +53,12 @@ def test_builder_packaged_engine_runs_original_selftest(tmp_path):
     assert "$schema" not in manifest
     assert not (out / ".claude-plugin/marketplace.json").exists()
     assert not (out / "plugin.json").exists()
+    router = (out / "skills/start/SKILL.md").read_text()
+    for definition in cfg["skills"]["definitions"]:
+        assert f"/gpt-byggaren:{definition['id']}" in router
+        assert definition["description"] in router
+    assert "/gpt-byggaren:start" in (out / "README.md").read_text()
+    assert not (out / "skills/start/scripts").exists()
     workflow = (out / "skills/gpt-project-workflow/SKILL.md").read_text()
     assert "distribution-and-parity Skill" in workflow
     assert "## Plugin engine preflight and handoff" not in workflow
@@ -81,6 +87,7 @@ def test_generic_plugin_is_deterministic_and_has_working_script(tmp_path):
                 "skills/work/references/guide.md", "skills/work/scripts/task.py",
                 "skills/work/scripts/lib/helper.py", "runtime-contract.json"} <= names
         assert not any("gpt-byggaren" in name for name in names)
+        assert "skills/start/SKILL.md" not in names
         assert not ({"plugin.json", ".mcp.json", ".claude-plugin/marketplace.json"} & names)
         body = z.read("skills/work/SKILL.md").decode()
         assert yaml.safe_load(body.split("---", 2)[1])["description"] == cfg["skills"]["definitions"][0]["description"]
@@ -155,3 +162,68 @@ def test_claude_plugin_only_with_project_engine_emits_separate_artifact(tmp_path
     with zipfile.ZipFile(dist / artifacts["engine_zip"]) as z:
         assert json.loads(z.read("engine-package.json"))["entrypoint"] == "scripts/task.py"
     assert not validate_claude_plugin(tmp_path, cfg)
+
+def test_multi_skill_router_is_generated_and_validated(tmp_path):
+    cfg = sample(tmp_path)
+    cfg["skills"]["definitions"].append({"id": "review", "description": "Review: verify output",
+                                           "references": [], "assets": [], "scripts": []})
+    out, archive = package(tmp_path, cfg)
+    path = out / "skills/start/SKILL.md"
+    router = path.read_text()
+    frontmatter = yaml.safe_load(router.split("---", 2)[1])
+    assert frontmatter["name"] == "start"
+    assert frontmatter["disable-model-invocation"] is True
+    assert frontmatter["metadata"]["source"] == "generated-claude-plugin-router"
+    assert "/sample-assistant:work" in router
+    assert "/sample-assistant:review" in router
+    assert "Review: verify output" in router
+    assert "$ARGUMENTS" in router
+    assert "Canonical sample assistant" not in router
+    assert not (out / "skills/start/scripts").exists()
+    for file in ("MANIFEST.json", "runtime-contract.json"):
+        data = json.loads((out / file).read_text())
+        assert data.get("adapter", data)["skills"] == ["start", "work", "review"]
+    assert "/sample-assistant:start" in (out / "README.md").read_text()
+    assert not validate_claude_plugin(tmp_path, cfg)
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    package(tmp_path, cfg)
+    assert hashlib.sha256(archive.read_bytes()).hexdigest() == digest
+    path.write_text(router.replace("Review: verify output", "Wrong target"))
+    assert any("invalid generated Claude Plugin start" in e for e in validate_claude_plugin(tmp_path, cfg))
+    assert len(cfg["skills"]["definitions"]) == 2
+
+
+def test_canonical_start_skill_is_preserved(tmp_path):
+    cfg = sample(tmp_path)
+    cfg["skills"]["definitions"].append({"id": "start", "description": "Custom entrypoint",
+                                           "references": [], "assets": [], "scripts": []})
+    out, _ = package(tmp_path, cfg)
+    text = (out / "skills/start/SKILL.md").read_text()
+    assert "Custom entrypoint" in text
+    assert "Canonical sample assistant" in text
+    assert "generated-claude-plugin-router" not in text
+    assert not validate_claude_plugin(tmp_path, cfg)
+
+
+def test_modular_project_router_does_not_change_other_skill_distributions(tmp_path):
+    from build_distributions import build_claude_skills
+
+    cfg = sample(tmp_path)
+    cfg["instructions"] = {"mode": "modular_skills", "core": "instructions.md",
+                           "canonical": "instructions.md"}
+    (tmp_path / "work.md").write_text("Work behavior only.")
+    (tmp_path / "review.md").write_text("Review behavior only.")
+    cfg["skills"]["definitions"][0]["source"] = "work.md"
+    cfg["skills"]["definitions"].append({
+        "id": "review", "description": "Review output", "source": "review.md",
+        "references": [], "assets": [], "scripts": [],
+    })
+    out, _ = package(tmp_path, cfg)
+    assert not validate_claude_plugin(tmp_path, cfg)
+    router = (out / "skills/start/SKILL.md").read_text()
+    assert "Work behavior only." not in router
+    assert "Review behavior only." not in router
+    assert "Work behavior only." in (out / "skills/work/SKILL.md").read_text()
+    assert "Review behavior only." in (out / "skills/review/SKILL.md").read_text()
+    standalone = build_claude_skills(tmp_path, cfg, tmp_path / "build", "1.2.3")
+    assert {p.name for p in (standalone / "skills").iterdir()} == {"work", "review"}

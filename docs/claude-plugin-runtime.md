@@ -28,3 +28,25 @@ med kanoniska resurser, `README.md`, `VERSION`, `MANIFEST.json` och
 Python-valideringen kontrollerar staging och motsvarande leverans-ZIP.
 Den intygar inte att pluginet har installerats eller körts i Claude.
 Officiellt format: https://code.claude.com/docs/en/plugins/manifest-reference
+
+
+## Gemensam ingång för flera Skills
+
+Byggmotorn genererar `skills/start/SKILL.md` endast i Claude Plugin när
+projektet har minst två kanoniska Skills och ingen redan heter `start`.
+Anropa exempelvis `/gpt-byggaren:start Skapa en GPT för dokumentanalys`.
+Det genererade start-skillet väljer utifrån uppgiften, konversationen och
+Skill-beskrivningarna, aktiverar vald Skill med dess kvalificerade namn
+och bevarar uppgiftens kontext. Vid verklig oklarhet frågar det användaren.
+Om värden inte kan aktivera en annan Skill hänvisar det till det exakta
+direkta kommandot. Ingen automatisk exekvering eller hostgaranti utlovas.
+
+Routern är avsedd för explicit användaranrop, innehåller inga egna
+verksamhetsinstruktioner eller script och listas i pakets README, manifest
+och runtime-contract. Direktanrop fortsätter fungera. Ett kanoniskt
+`start` bevaras oförändrat som projektets egen ingång; projekt med endast
+en Skill får ingen extra router. Inga andra distributionsmål ändras.
+Det krävs ingen ny kanonisk deklaration, schemaändring eller migrering:
+nya och befintliga projekt får funktionen vid ombyggnad med den nya motorn.
+Staging- och ZIP-validering verifierar den genererade ingången; faktisk
+Skill-aktivering i Claude Chat, Cowork och Code måste verifieras i värden.

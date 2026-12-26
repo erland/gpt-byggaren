@@ -59,6 +59,9 @@ Claude-distributionen innehåller Project Instructions, Knowledge-material och r
 GPT Byggaren bygger `<project-id>-claude-plugin-<version>.zip`. Ladda upp paketet
 som personligt plugin i Claude där funktionen är tillgänglig, eller ladda det
 lokalt i Claude Code med `claude --plugin-dir <path>`. Ingen marketplace krävs.
+Anropa `/gpt-byggaren:start <uppgift>` för att låta Claude välja rätt Skill.
+Nya projekt med flera Skills får automatiskt motsvarande `/<project-id>:start`
+vid bygge med den uppdaterade motorn. Direkta Skill-anrop fungerar fortfarande.
 Kör gärna `claude plugin validate <uppackad-katalog>` före användning.
 Python-validering och paketerad engine-selftest har verifierats; installation
 i Claude återstår. Se [Claude Plugin-runtime](docs/claude-plugin-runtime.md).
